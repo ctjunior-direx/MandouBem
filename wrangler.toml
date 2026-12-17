@@ -1,0 +1,28 @@
+# Configuração Cloudflare Workers + Static Assets + D1 + Filebase S3 (placeholders)
+# Preencha o database_id após criar o banco D1 e configure segredos via `wrangler secret put`.
+# Nunca versione credenciais reais neste arquivo.
+
+name = "mandou-bem"
+main = "worker/index.ts"
+compatibility_date = "2025-04-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[vars]
+# Use "production" em deploy real (fail-closed se D1/Filebase não configurados).
+# Para desenvolvimento local com wrangler dev, defina APP_ENV = "development" em .dev.vars.
+APP_ENV = "production"
+FILEBASE_ENDPOINT = "https://s3.filebase.com"
+FILEBASE_REGION = "us-east-1"
+FILEBASE_BUCKET = "REPLACE_WITH_YOUR_FILEBASE_BUCKET"
+# Lista separada por vírgula de origens adicionais permitidas (opcional; mesma origem já é permitida).
+ALLOWED_ORIGINS = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mandou-bem-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

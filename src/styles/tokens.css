@@ -1,0 +1,250 @@
+/* ==========================================================================
+   Tokens CT Junior (imutáveis) + Tokens Semânticos (paridade Light / Dark)
+   A parede física de chapisco acompanha o tema (chapisco branco no claro,
+   chapisco grafite escuro no tema escuro) junto com toda a interface.
+   ========================================================================== */
+
+:root {
+  /* Marca CT Junior — INVARIANTES em qualquer tema */
+  --ct-brand-teal-official: #003a3d;
+  --ct-brand-orange-official: #ff6a00;
+  --ct-brand-teal: #39646a;
+  --ct-brand-orange: #f58634;
+  --ct-brand-orange-secondary: #ed6a36;
+
+  /* Materiais físicos do mural (cortiça, madeira, papel manteiga) */
+  --wood-light: #b6804b;
+  --wood-mid: #8a582e;
+  --wood-dark: #543318;
+  --wood-bevel-hi: #d19d66;
+  --wood-bevel-lo: #351e0c;
+
+  --cork-base: #c5925b;
+  --cork-warm: #d4a46d;
+  --cork-deep: #a97542;
+
+  --paper-top: #fff7b8;
+  --paper-mid: #feef8e;
+  --paper-bottom: #f8de68;
+  --paper-back-top: #f7e681;
+  --paper-back-bottom: #e8cc54;
+  --paper-stack-shadow: #f3da67;
+  --paper-border: rgba(92, 62, 18, 0.24);
+  --paper-edge-tint: rgba(186, 146, 26, 0.14);
+  --paper-curl-hi: rgba(255, 252, 224, 0.94);
+  --paper-curl-mid: rgba(196, 158, 38, 0.36);
+  --paper-curl-shade: rgba(92, 68, 14, 0.24);
+  --paper-ink: #22201c;
+  --paper-ink-muted: #554d3c;
+
+  /* Easing e durações padrão CT + curvas orgânicas dinâmicas */
+  --ease-ct: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.42, 0.64, 1);
+  --ease-paper: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-header: 420ms;
+  --dur-panel: 540ms;
+  --dur-hover: 220ms;
+  --dur-theme: 260ms;
+
+  /* Tipografia */
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-note: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* Tema Claro (parede branca de chapisco + interface institucional CT Junior) */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --wall-base: #ece9e1;
+  --wall-highlight: #fbfaf7;
+  --wall-shade: #ded8cc;
+
+  --ui-surface: rgba(255, 255, 255, 0.92);
+  --ui-surface-solid: #ffffff;
+  --ui-surface-elevated: #ffffff;
+  --ui-surface-subtle: #f4f6f5;
+  --ui-surface-hover: #e8eeec;
+  --ui-border: rgba(0, 58, 61, 0.14);
+  --ui-border-strong: rgba(0, 58, 61, 0.28);
+  --ui-divider: rgba(37, 37, 37, 0.09);
+
+  --ui-text-primary: #202221;
+  --ui-text-strong: #141716;
+  --ui-text-secondary: #3c4240;
+  --ui-text-muted: #535b57;
+
+  --ui-accent: #003a3d;
+  --ui-accent-hover: #002b2e;
+  --ui-accent-ink: #ffffff;
+  --ui-accent-warm-text: #b84300; /* >= 4.5:1 sobre branco */
+
+  --ui-focus-ring: #003a3d;
+  --ui-focus-halo: rgba(0, 58, 61, 0.24);
+  --ui-backdrop: rgba(18, 24, 24, 0.56);
+
+  --ui-tooltip-bg: #182020;
+  --ui-tooltip-text: #f7f9f8;
+  --ui-tooltip-border: rgba(255, 255, 255, 0.14);
+
+  --ui-shadow-sm: 0 2px 8px rgba(24, 28, 26, 0.1), 0 1px 2px rgba(24, 28, 26, 0.08);
+  --ui-shadow-md: 0 12px 32px rgba(18, 24, 24, 0.16), 0 2px 6px rgba(18, 24, 24, 0.1);
+  --ui-shadow-lg: 0 24px 64px rgba(14, 20, 20, 0.28), 0 4px 14px rgba(14, 20, 20, 0.14);
+
+  /* Status semânticos (WCAG AA — superfícies com alto contraste também sobre a parede branca) */
+  --status-ok-text: #0f5132;
+  --status-ok-bg: #e6f4ec;
+  --status-ok-border: #86c7a3;
+
+  --status-warn-text: #7c3508;
+  --status-warn-bg: rgba(255, 249, 232, 0.94);
+  --status-warn-border: rgba(217, 152, 42, 0.65);
+
+  --status-err-text: #991b1b;
+  --status-err-bg: rgba(254, 240, 240, 0.96);
+  --status-err-border: #e58a8a;
+
+  --status-neutral-text: #363435;
+  --status-neutral-bg: #ecefed;
+  --status-neutral-border: rgba(37, 37, 37, 0.18);
+}
+
+/* Tema Escuro (parede grafite de chapisco + interface escura quente) */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --wall-base: #18191e;
+  --wall-highlight: #2a2c34;
+  --wall-shade: #0e0f13;
+
+  --ui-surface: rgba(16, 17, 20, 0.93);
+  --ui-surface-solid: #121316;
+  --ui-surface-elevated: #18191e;
+  --ui-surface-subtle: #1e2026;
+  --ui-surface-hover: #272932;
+  --ui-border: rgba(255, 255, 255, 0.15);
+  --ui-border-strong: rgba(255, 255, 255, 0.26);
+  --ui-divider: rgba(255, 255, 255, 0.09);
+
+  --ui-text-primary: #f4f4f5;
+  --ui-text-strong: #ffffff;
+  --ui-text-secondary: #d4d4d8;
+  --ui-text-muted: #a1a1aa;
+
+  --ui-accent: #f6c453;
+  --ui-accent-hover: #fde047;
+  --ui-accent-ink: #121215;
+  --ui-accent-warm-text: #fb923c; /* >= 4.5:1 sobre #111114 */
+
+  --ui-focus-ring: #f6c453;
+  --ui-focus-halo: rgba(246, 196, 83, 0.34);
+  --ui-backdrop: rgba(8, 9, 12, 0.72);
+
+  --ui-tooltip-bg: #141519;
+  --ui-tooltip-text: #ffffff;
+  --ui-tooltip-border: rgba(246, 196, 83, 0.38);
+
+  --ui-shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.2);
+  --ui-shadow-md: 0 16px 38px rgba(0, 0, 0, 0.42), 0 4px 10px rgba(0, 0, 0, 0.24);
+  --ui-shadow-lg: 0 28px 72px rgba(0, 0, 0, 0.58), 0 8px 20px rgba(0, 0, 0, 0.34);
+
+  /* Status semânticos (WCAG AA — fundos escuros sólidos/opacos para leitura impecável sobre a parede branca) */
+  --status-ok-text: #6ee7b7;
+  --status-ok-bg: rgba(14, 34, 26, 0.94);
+  --status-ok-border: rgba(110, 231, 183, 0.42);
+
+  --status-warn-text: #fde68a;
+  --status-warn-bg: rgba(26, 21, 13, 0.93);
+  --status-warn-border: rgba(246, 196, 83, 0.48);
+
+  --status-err-text: #fecdd3;
+  --status-err-bg: rgba(42, 14, 20, 0.95);
+  --status-err-border: rgba(253, 164, 175, 0.48);
+
+  --status-neutral-text: #e4e4e7;
+  --status-neutral-bg: rgba(24, 25, 30, 0.92);
+  --status-neutral-border: rgba(255, 255, 255, 0.2);
+}
+
+@media (forced-colors: active) {
+  :root,
+  :root[data-theme='light'],
+  :root[data-theme='dark'] {
+    --ui-focus-ring: Highlight;
+    --ui-border: ButtonText;
+    --ui-border-strong: ButtonText;
+  }
+}
+
+/* ==========================================================================
+   Paleta física dos 5 papéis de post-it (amarelo padrão + 4 opções)
+   ========================================================================== */
+[data-note-paper='yellow'] {
+  --paper-top: #fff7b8;
+  --paper-mid: #feef8e;
+  --paper-bottom: #f8de68;
+  --paper-back-top: #f7e681;
+  --paper-back-bottom: #e8cc54;
+  --paper-stack-shadow: #f3da67;
+  --paper-border: rgba(92, 62, 18, 0.24);
+  --paper-edge-tint: rgba(186, 146, 26, 0.14);
+  --paper-curl-hi: rgba(255, 252, 224, 0.94);
+  --paper-curl-mid: rgba(196, 158, 38, 0.36);
+  --paper-curl-shade: rgba(92, 68, 14, 0.24);
+}
+
+[data-note-paper='pink'] {
+  --paper-top: #ffe2f0;
+  --paper-mid: #ffc6e0;
+  --paper-bottom: #f7a4ca;
+  --paper-back-top: #f9b6d5;
+  --paper-back-bottom: #e98fb9;
+  --paper-stack-shadow: #f2a0c6;
+  --paper-border: rgba(132, 34, 78, 0.24);
+  --paper-edge-tint: rgba(196, 72, 126, 0.14);
+  --paper-curl-hi: rgba(255, 244, 250, 0.94);
+  --paper-curl-mid: rgba(212, 92, 146, 0.34);
+  --paper-curl-shade: rgba(116, 30, 68, 0.24);
+}
+
+[data-note-paper='blue'] {
+  --paper-top: #dff2ff;
+  --paper-mid: #bce3ff;
+  --paper-bottom: #98d0fa;
+  --paper-back-top: #add8fa;
+  --paper-back-bottom: #86c0ee;
+  --paper-stack-shadow: #99cef7;
+  --paper-border: rgba(24, 78, 130, 0.24);
+  --paper-edge-tint: rgba(54, 126, 196, 0.14);
+  --paper-curl-hi: rgba(242, 250, 255, 0.94);
+  --paper-curl-mid: rgba(68, 142, 208, 0.34);
+  --paper-curl-shade: rgba(24, 68, 114, 0.24);
+}
+
+[data-note-paper='green'] {
+  --paper-top: #e2fae0;
+  --paper-mid: #c2f0c0;
+  --paper-bottom: #9fe29e;
+  --paper-back-top: #b3e6b2;
+  --paper-back-bottom: #8fd48e;
+  --paper-stack-shadow: #a1df9f;
+  --paper-border: rgba(28, 96, 42, 0.24);
+  --paper-edge-tint: rgba(58, 152, 74, 0.14);
+  --paper-curl-hi: rgba(244, 255, 244, 0.94);
+  --paper-curl-mid: rgba(74, 168, 90, 0.34);
+  --paper-curl-shade: rgba(26, 86, 38, 0.24);
+}
+
+[data-note-paper='orange'] {
+  --paper-top: #ffe8cf;
+  --paper-mid: #ffd0a0;
+  --paper-bottom: #fcb674;
+  --paper-back-top: #fac28c;
+  --paper-back-bottom: #eba360;
+  --paper-stack-shadow: #f5b374;
+  --paper-border: rgba(138, 64, 16, 0.24);
+  --paper-edge-tint: rgba(212, 112, 34, 0.14);
+  --paper-curl-hi: rgba(255, 248, 238, 0.94);
+  --paper-curl-mid: rgba(218, 122, 42, 0.34);
+  --paper-curl-shade: rgba(118, 52, 12, 0.24);
+}

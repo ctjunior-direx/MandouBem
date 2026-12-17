@@ -1,0 +1,2140 @@
+/* ==========================================================================
+   Cena Física: Parede Branca de Chapisco Realista + Moldura de Madeira
+   Esculpida + Cortiça Natural + Papéis Amarelos em Pilhas + Alfinetes 3D
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-sans);
+  color: var(--ui-text-primary);
+  background-color: var(--wall-base);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Parede Física de Chapisco (chapisco branco no claro, chapisco grafite no escuro)
+   Relevo mineral tátil em 3 camadas: massa chapiscada grossa com iluminação
+   direcional 3D, granulação fina de areia/reboco e banho arquitetônico de luz.
+   -------------------------------------------------------------------------- */
+.wall-stage {
+  --light-x: 24%;
+  --light-y: 12%;
+
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(10px, 1.3vh, 18px) clamp(14px, 2.2vw, 34px) clamp(14px, 2vh, 24px);
+  background-color: var(--wall-base);
+  transition: background-color var(--dur-theme) var(--ease-ct);
+}
+
+/* Camada 1: Relevo mineral real de chapisco claro (grossura + areia fina, sem emendas) */
+.wall-stage::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #ece9e1;
+  background-image:
+    /* Granulação fina e pontinhas de argamassa (alto relevo sutil) */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='grit' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.185' numOctaves='3' seed='29' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23ffffff' surfaceScale='3.2' result='lit'%3E%3CfeDistantLight azimuth='225' elevation='44'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix in='lit' type='matrix' values='0.78 0 0 0 0.36  0 0.77 0 0 0.355  0 0 0.74 0 0.34  0 0 0 0.42 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23grit)'/%3E%3C/svg%3E"),
+    /* Chapisco médio/grosso orgânico com cristas claras e micro-sombras minerais */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cfilter id='chapisco' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.068 0.068' numOctaves='5' seed='14' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23fffdf8' surfaceScale='5.6' result='lit'%3E%3CfeDistantLight azimuth='225' elevation='40'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix in='lit' type='matrix' values='0.96 0 0 0 0.31  0 0.94 0 0 0.305  0 0 0.90 0 0.29  0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='360' height='360' filter='url(%23chapisco)'/%3E%3C/svg%3E");
+  background-repeat: repeat, repeat;
+  background-size: 220px 220px, 360px 360px;
+}
+
+/* Camada 2: Iluminação arquitetônica de galeria diurna + vinheta natural + luz dinâmica */
+.wall-stage::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image:
+    /* Facho de luz de estúdio suave respondendo levemente ao ponteiro */
+    radial-gradient(
+      ellipse 70% 58% at var(--light-x) var(--light-y),
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(255, 253, 248, 0.14) 44%,
+      transparent 78%
+    ),
+    /* Banho zenital arquitetônico no topo da parede */
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(255, 255, 255, 0) 26%,
+      rgba(138, 126, 108, 0.06) 76%,
+      rgba(96, 86, 70, 0.18) 100%
+    ),
+    /* Vinheta sutil nos cantos externos para profundidade de ambiente */
+    radial-gradient(
+      ellipse 105% 95% at 50% 44%,
+      transparent 54%,
+      rgba(104, 94, 78, 0.22) 100%
+    );
+}
+
+/* Camada escura dedicada (chapisco grafite + iluminação quente noturna)
+   Permite transição circular suave em todos os navegadores (View Transitions + fallback) */
+.wall-dark-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  will-change: clip-path, opacity;
+}
+
+:root[data-theme='dark'] .wall-dark-layer,
+.wall-dark-layer.is-revealing-light {
+  opacity: 1;
+  visibility: visible;
+}
+
+.wall-dark-layer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: #18191e;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='gritd' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.185' numOctaves='3' seed='29' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23f4f0e8' surfaceScale='3.4' result='lit'%3E%3CfeDistantLight azimuth='225' elevation='44'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix in='lit' type='matrix' values='0.036 0 0 0 0.003  0 0.037 0 0 0.0035  0 0 0.042 0 0.0045  0 0 0 0.48 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23gritd)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cfilter id='chapiscod' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.068 0.068' numOctaves='5' seed='14' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23ece8e0' surfaceScale='5.8' result='lit'%3E%3CfeDistantLight azimuth='225' elevation='40'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix in='lit' type='matrix' values='0.042 0 0 0 0.004  0 0.043 0 0 0.0045  0 0 0.048 0 0.006  0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='360' height='360' filter='url(%23chapiscod)'/%3E%3C/svg%3E");
+  background-repeat: repeat, repeat;
+  background-size: 220px 220px, 360px 360px;
+}
+
+.wall-dark-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(
+      ellipse 68% 58% at var(--light-x) var(--light-y),
+      rgba(255, 224, 172, 0.12) 0%,
+      rgba(255, 214, 156, 0.04) 45%,
+      transparent 78%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 232, 194, 0.06) 0%,
+      transparent 28%,
+      rgba(0, 0, 0, 0.18) 76%,
+      rgba(0, 0, 0, 0.42) 100%
+    ),
+    radial-gradient(
+      ellipse 104% 94% at 50% 44%,
+      transparent 46%,
+      rgba(4, 5, 8, 0.56) 100%
+    );
+}
+
+/* Transição circular nativa de tema via View Transitions API (sem cross-fade concorrente) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* --------------------------------------------------------------------------
+   Cabeçalho em Destaque: Adesivos Dourados "Mandou Bem" + Selo CT Junior
+   colados em destaque central acima do quadro, com ações discretas à direita.
+   -------------------------------------------------------------------------- */
+.site-chrome {
+  position: relative;
+  width: min(100%, 1540px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0 4px;
+  margin-bottom: -10px;
+  z-index: 25;
+  animation: ct-chrome-enter var(--dur-header) var(--ease-paper) both;
+}
+
+.chrome-spacer {
+  min-width: 0;
+}
+
+.brand-stickers {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.3vw, 16px);
+  user-select: none;
+}
+
+/* Selo adesivo metálico dourado da CT Junior */
+.sticker-ct-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(44px, 4vw, 56px);
+  height: clamp(44px, 4vw, 56px);
+  padding: 7px;
+  border-radius: 50%;
+  background: linear-gradient(155deg, #fffdf7 0%, #f6edd8 72%, #e8d5a8 100%);
+  border: 2.5px solid #d49f2a;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 244, 200, 0.7),
+    0 6px 14px rgba(16, 10, 2, 0.42),
+    0 2px 3px rgba(16, 10, 2, 0.3),
+    inset 0 1.5px 3px rgba(255, 255, 255, 0.85);
+  transform: rotate(-3deg);
+  transition: transform 240ms var(--ease-spring), box-shadow 220ms var(--ease-ct);
+}
+
+.sticker-ct-badge:hover {
+  transform: rotate(0deg) scale(1.06);
+  box-shadow:
+    0 0 0 1.5px rgba(255, 244, 200, 0.88),
+    0 10px 20px rgba(16, 10, 2, 0.5),
+    0 0 16px rgba(236, 188, 68, 0.3);
+}
+
+.ct-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.site-title-stickers {
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: clamp(12px, 1.4vw, 20px);
+  font-family: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: clamp(30px, 4.1vw, 54px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.sticker-word {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.015em;
+}
+
+/* Cada letra como adesivo vinílico dourado metálico recortado (elegante e chamativo) */
+.sticker-letter {
+  position: relative;
+  display: inline-block;
+  /* Base metálica chanfrada/recorte dourado escuro que cria espessura real do adesivo */
+  color: #6f4506;
+  -webkit-text-stroke: 0.085em #5b3704;
+  paint-order: stroke fill;
+  transform: rotate(var(--letter-rot, 0deg));
+  filter:
+    drop-shadow(0 1px 0 rgba(255, 245, 202, 0.5))
+    drop-shadow(0 3px 2px rgba(18, 10, 2, 0.55))
+    drop-shadow(0 7px 14px rgba(14, 8, 1, 0.38));
+  transition: transform 220ms var(--ease-spring), filter 220ms var(--ease-ct);
+  animation: ct-sticker-pop 460ms var(--ease-paper) both;
+  animation-delay: calc(var(--letter-idx, 0) * 30ms);
+}
+
+/* Face em folha de ouro metálico com reflexão especular realista */
+.sticker-letter::after {
+  content: attr(data-ch);
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    168deg,
+    #fff8cf 0%,
+    #f8dc7c 18%,
+    #dca72e 40%,
+    #9c680f 55%,
+    #e5b846 72%,
+    #fff1ad 88%,
+    #b77e16 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.018em rgba(255, 248, 212, 0.52);
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+
+.sticker-letter:hover {
+  transform: rotate(0deg) translateY(-3px) scale(1.06);
+  filter:
+    drop-shadow(0 1px 0 rgba(255, 248, 214, 0.72))
+    drop-shadow(0 5px 4px rgba(18, 10, 2, 0.58))
+    drop-shadow(0 0 16px rgba(246, 198, 72, 0.48));
+  z-index: 3;
+}
+
+.chrome-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+  border: 1px solid var(--status-warn-border);
+  background-color: var(--status-warn-bg);
+  color: var(--status-warn-text);
+  box-shadow: var(--ui-shadow-sm);
+  transition:
+    background-color var(--dur-theme) var(--ease-ct),
+    color var(--dur-theme) var(--ease-ct),
+    border-color var(--dur-theme) var(--ease-ct);
+}
+
+.mode-badge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex-shrink: 0;
+  animation: ct-soft-pulse 2.6s ease-in-out infinite;
+}
+
+@supports (backdrop-filter: blur(12px)) {
+  .mode-badge {
+    backdrop-filter: blur(12px);
+  }
+}
+
+.mode-badge[data-status='critical'] {
+  border-color: var(--status-err-border);
+  background-color: var(--status-err-bg);
+  color: var(--status-err-text);
+}
+
+.sound-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--ui-border);
+  background-color: var(--ui-surface);
+  color: var(--ui-text-primary);
+  box-shadow:
+    var(--ui-shadow-sm),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-theme) var(--ease-ct),
+    color var(--dur-theme) var(--ease-ct),
+    border-color var(--dur-theme) var(--ease-ct),
+    transform var(--dur-hover) var(--ease-spring),
+    box-shadow var(--dur-hover) var(--ease-ct),
+    opacity 180ms var(--ease-ct);
+}
+
+@supports (backdrop-filter: blur(14px)) {
+  .sound-toggle {
+    backdrop-filter: blur(14px);
+  }
+}
+
+.sound-toggle[aria-pressed='true'] {
+  color: var(--ui-text-muted);
+}
+
+.sound-toggle:hover {
+  background-color: var(--ui-surface-hover);
+  border-color: var(--ui-border-strong);
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: var(--ui-shadow-md);
+}
+
+.sound-toggle:active {
+  transform: scale(0.93);
+}
+
+.sound-toggle:focus-visible {
+  outline: 3px solid var(--ui-focus-ring);
+  outline-offset: 2px;
+}
+
+.theme-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--ui-border);
+  background-color: var(--ui-surface);
+  color: var(--ui-text-primary);
+  box-shadow:
+    var(--ui-shadow-sm),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  overflow: visible;
+  transition:
+    background-color var(--dur-theme) var(--ease-ct),
+    color var(--dur-theme) var(--ease-ct),
+    border-color var(--dur-theme) var(--ease-ct),
+    transform var(--dur-hover) var(--ease-spring),
+    box-shadow var(--dur-hover) var(--ease-ct);
+}
+
+/* Halo tátil disparado uma vez ao alternar o tema */
+.theme-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid currentColor;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.theme-toggle.is-pulsing::after {
+  animation: ct-theme-halo 500ms var(--ease-ct) both;
+}
+
+:root[data-theme='dark'] .theme-toggle {
+  color: var(--ui-accent);
+}
+
+:root[data-theme='dark'] .theme-toggle:hover {
+  color: var(--ui-accent-hover);
+}
+
+@supports (backdrop-filter: blur(14px)) {
+  .theme-toggle {
+    backdrop-filter: blur(14px);
+  }
+}
+
+.theme-toggle:hover {
+  background-color: var(--ui-surface-hover);
+  border-color: var(--ui-border-strong);
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: var(--ui-shadow-md);
+}
+
+.theme-toggle:active {
+  transform: scale(0.93);
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid var(--ui-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Palco interno com Sol e Lua empilhados para morph rotacional suave */
+.theme-icon-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+}
+
+.theme-icon {
+  position: absolute;
+  inset: 0;
+  width: 20px;
+  height: 20px;
+  transform-origin: center;
+  transition:
+    transform 420ms var(--ease-spring),
+    opacity 240ms var(--ease-ct);
+}
+
+.theme-sun-rays {
+  transform-origin: 12px 12px;
+  transition:
+    transform 460ms var(--ease-spring) 35ms,
+    opacity 240ms var(--ease-ct);
+}
+
+/* Estado claro: Lua ativa, Sol recolhido */
+:root .theme-icon--moon,
+:root[data-theme='light'] .theme-icon--moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+:root .theme-icon--sun,
+:root[data-theme='light'] .theme-icon--sun {
+  opacity: 0;
+  transform: rotate(95deg) scale(0.42);
+}
+
+:root .theme-sun-rays,
+:root[data-theme='light'] .theme-sun-rays {
+  opacity: 0;
+  transform: scale(0.5) rotate(-32deg);
+}
+
+/* Estado escuro: Sol ativo com raios abertos, Lua recolhida */
+:root[data-theme='dark'] .theme-icon--sun {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+:root[data-theme='dark'] .theme-sun-rays {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+:root[data-theme='dark'] .theme-icon--moon {
+  opacity: 0;
+  transform: rotate(-95deg) scale(0.42);
+}
+
+/* Microinteração de hover no ícone ativo (apenas dispositivos com ponteiro fino) */
+@media (hover: hover) and (pointer: fine) {
+  :root .theme-toggle:hover .theme-icon--moon,
+  :root[data-theme='light'] .theme-toggle:hover .theme-icon--moon {
+    transform: rotate(-14deg) scale(1.07);
+  }
+
+  :root[data-theme='dark'] .theme-toggle:hover .theme-icon--sun {
+    transform: rotate(22deg) scale(1.07);
+  }
+}
+
+@media (forced-colors: active) {
+  .sound-toggle,
+  .theme-toggle {
+    color: ButtonText;
+  }
+
+  .theme-toggle::after {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Palco central: Mural de Cortiça amplo e dominante sobre a parede chapiscada
+   -------------------------------------------------------------------------- */
+.scene-main {
+  position: relative;
+  z-index: 5;
+  width: min(100%, 1540px);
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: clamp(2px, 0.6vh, 10px);
+  padding-bottom: clamp(6px, 1.4vh, 18px);
+  gap: clamp(12px, 1.8vh, 20px);
+}
+
+/* Banner flutuante de orientação durante colocação/movimentação (zero deslocamento do quadro) */
+.scene-banner {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(12px, 1.8vh, 20px);
+  transform: translateX(-50%);
+  width: min(calc(100% - 24px), 1040px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background-color: var(--ui-surface);
+  border: 1px solid var(--ui-border-strong);
+  color: var(--ui-text-primary);
+  box-shadow: var(--ui-shadow-lg);
+  font-size: 14px;
+  line-height: 1.4;
+  z-index: 40;
+  animation: ct-banner-in 240ms var(--ease-spring) both;
+  transition:
+    background-color 200ms var(--ease-ct),
+    border-color 200ms var(--ease-ct),
+    color 200ms var(--ease-ct);
+}
+
+@supports (backdrop-filter: blur(14px)) {
+  .scene-banner {
+    backdrop-filter: blur(14px) saturate(1.2);
+  }
+}
+
+.scene-banner[hidden] {
+  display: none;
+}
+
+.scene-banner[data-status='critical'] {
+  background-color: var(--status-err-bg);
+  border-color: var(--status-err-border);
+  color: var(--status-err-text);
+}
+
+.scene-banner[data-status='on-track'] {
+  border-color: var(--status-ok-border);
+}
+
+.scene-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------------------
+   Moldura de Madeira Esculpida: grande porte, veios orgânicos sem emenda,
+   cantos em meia-esquadria 45°, rebaixo interno e sombra arquitetônica real
+   projetada sobre a parede chapiscada.
+   -------------------------------------------------------------------------- */
+.board-frame-outer {
+  position: relative;
+  /* Preenche generosamente o palco mantendo 16:10 inteiro visível junto ao dock */
+  width: min(100%, 1520px, max(740px, calc((100dvh - 178px) * 1.6)));
+  padding: clamp(16px, 1.85vw, 28px);
+  border-radius: 12px;
+  /* Sombra em 4 camadas sobre a parede chapiscada + brilho de aresta da madeira */
+  box-shadow:
+    /* Sombra justa de encosto na parede */
+    0 2px 4px rgba(32, 20, 10, 0.34),
+    /* Sombra direcional intermediária (luz alto-esquerda -> sombra baixo-direita) */
+    12px 20px 34px rgba(36, 24, 12, 0.28),
+    /* Penumbra ambiental difusa na parede */
+    26px 42px 76px rgba(34, 22, 10, 0.19),
+    /* Sombra sutil no contorno superior-esquerdo */
+    -3px -2px 10px rgba(34, 22, 10, 0.08),
+    /* Chanfro externo iluminado e aresta escura inferior */
+    inset 1.5px 1.5px 0 rgba(255, 234, 198, 0.42),
+    inset -2px -2px 4px rgba(36, 18, 6, 0.56);
+  background-color: var(--wood-mid);
+  background-image:
+    /* Modelagem cilíndrica / chanfro de luz da madeira */
+    linear-gradient(
+      142deg,
+      rgba(255, 230, 190, 0.3) 0%,
+      rgba(255, 226, 184, 0.06) 36%,
+      rgba(42, 22, 8, 0.14) 68%,
+      rgba(32, 16, 6, 0.34) 100%
+    ),
+    /* Veios longitudinais de madeira natural sem emendas */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='140' viewBox='0 0 360 140'%3E%3Cfilter id='wood' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.175' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0.38 0 0 0 0.34  0.24 0 0 0 0.19  0.11 0 0 0 0.07  0 0 0 0.62 0'/%3E%3C/filter%3E%3Crect width='360' height='140' filter='url(%23wood)'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 360px 140px;
+  animation: ct-board-enter var(--dur-panel) var(--ease-paper) both;
+  transition: box-shadow 260ms var(--ease-ct);
+}
+
+:root[data-theme='dark'] .board-frame-outer {
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.62),
+    14px 24px 44px rgba(0, 0, 0, 0.56),
+    28px 48px 92px rgba(0, 0, 0, 0.44),
+    0 0 0 1px rgba(255, 226, 186, 0.08),
+    inset 1.5px 1.5px 0 rgba(255, 234, 198, 0.36),
+    inset -2px -2px 4px rgba(24, 12, 4, 0.68);
+}
+
+/* Linhas precisas de junção em 45° (meia-esquadria) nos 4 cantos da moldura */
+.board-frame-outer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    linear-gradient(
+      45deg,
+      transparent 48.6%,
+      rgba(34, 16, 5, 0.54) 49.7%,
+      rgba(255, 228, 188, 0.28) 50.6%,
+      transparent 51.8%
+    )
+    top left / clamp(18px, 2vw, 30px) clamp(18px, 2vw, 30px) no-repeat,
+    linear-gradient(
+      135deg,
+      transparent 48.6%,
+      rgba(34, 16, 5, 0.54) 49.7%,
+      rgba(255, 228, 188, 0.24) 50.6%,
+      transparent 51.8%
+    )
+    top right / clamp(18px, 2vw, 30px) clamp(18px, 2vw, 30px) no-repeat,
+    linear-gradient(
+      135deg,
+      transparent 48.6%,
+      rgba(34, 16, 5, 0.52) 49.7%,
+      rgba(255, 228, 188, 0.22) 50.6%,
+      transparent 51.8%
+    )
+    bottom left / clamp(18px, 2vw, 30px) clamp(18px, 2vw, 30px) no-repeat,
+    linear-gradient(
+      45deg,
+      transparent 48.6%,
+      rgba(34, 16, 5, 0.56) 49.7%,
+      rgba(255, 228, 188, 0.18) 50.6%,
+      transparent 51.8%
+    )
+    bottom right / clamp(18px, 2vw, 30px) clamp(18px, 2vw, 30px) no-repeat;
+}
+
+/* Reflexo acetinado sutil na madeira acompanhando a luz ambiente */
+.board-frame-outer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    ellipse 55% 45% at var(--light-x, 24%) var(--light-y, 12%),
+    rgba(255, 240, 214, 0.16) 0%,
+    transparent 70%
+  );
+}
+
+/* Rebaixo interno chanfrado entre madeira e cortiça */
+.board-frame-inner {
+  position: relative;
+  z-index: 3;
+  border-radius: 4px;
+  border: 2.5px solid var(--wood-bevel-lo);
+  border-right-color: var(--wood-bevel-hi);
+  border-bottom-color: var(--wood-bevel-hi);
+  box-shadow: 0 0 0 1px rgba(42, 22, 8, 0.34);
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   Superfície de Cortiça Natural Orgânica (proporção canônica 16:10 preservada)
+   -------------------------------------------------------------------------- */
+.cork-board {
+  --cursor-pct-x: 50%;
+  --cursor-pct-y: 50%;
+
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  container-type: inline-size;
+  background-color: var(--cork-base);
+  background-image:
+    /* Sombra interna superior e esquerda projetada pela profundidade da moldura */
+    linear-gradient(
+      180deg,
+      rgba(44, 24, 8, 0.42) 0%,
+      rgba(44, 24, 8, 0.14) 3.2%,
+      transparent 9.5%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(44, 24, 8, 0.38) 0%,
+      rgba(44, 24, 8, 0.11) 2.8%,
+      transparent 8%
+    ),
+    /* Iluminação quente natural do alto à esquerda + profundidade suave nas bordas */
+    radial-gradient(
+      ellipse 86% 74% at 24% 18%,
+      rgba(255, 238, 202, 0.24) 0%,
+      rgba(255, 230, 185, 0.04) 54%,
+      rgba(68, 38, 14, 0.24) 100%
+    ),
+    /* Flocos orgânicos de cortiça prensada (sem emendas) */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cfilter id='cork' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.16 0.14' numOctaves='5' seed='19' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' lighting-color='%23f2cc95' surfaceScale='2.6' result='lit'%3E%3CfeDistantLight azimuth='225' elevation='50'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix in='lit' type='matrix' values='0.62 0 0 0 0.28  0 0.44 0 0 0.18  0 0 0.24 0 0.08  0 0 0 0.56 0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23cork)'/%3E%3C/svg%3E"),
+    /* Micro-poros e lascas escuras características de cortiça natural */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='corkflecks' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.28' numOctaves='3' seed='11' stitchTiles='stitch' result='t'/%3E%3CfeColorMatrix in='t' type='matrix' values='0.45 0 0 0 0.20  0 0.28 0 0 0.11  0 0 0.14 0 0.04  0.8 0 0 0 -0.22'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23corkflecks)'/%3E%3C/svg%3E");
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 260px 260px, 180px 180px;
+  box-shadow:
+    inset 6px 8px 18px rgba(42, 22, 8, 0.4),
+    inset -3px -3px 10px rgba(255, 228, 188, 0.18);
+  user-select: none;
+  transition: box-shadow 240ms var(--ease-ct);
+}
+
+/* Halo luminoso interativo sobre a cortiça durante o modo de colocação/movimentação */
+.cork-board::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle 210px at var(--cursor-pct-x) var(--cursor-pct-y),
+    rgba(255, 250, 220, 0.22) 0%,
+    rgba(255, 245, 200, 0.06) 46%,
+    transparent 74%
+  );
+  transition: opacity 220ms var(--ease-ct);
+  z-index: 1;
+}
+
+.cork-board.is-placing {
+  cursor: crosshair;
+  touch-action: none;
+  box-shadow:
+    inset 6px 8px 18px rgba(42, 22, 8, 0.42),
+    inset 0 0 0 3px rgba(255, 246, 200, 0.45);
+}
+
+.cork-board.is-placing::after {
+  opacity: 1;
+}
+
+/* Estado vazio ou carregamento dentro do mural */
+.board-state-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.board-state-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 410px;
+  padding: 22px 26px 20px;
+  border-radius: 18px;
+  background-color: var(--ui-surface);
+  border: 1px solid var(--ui-border-strong);
+  color: var(--ui-text-primary);
+  box-shadow:
+    var(--ui-shadow-lg),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  pointer-events: auto;
+  animation: ct-state-card-in 480ms var(--ease-spring) 120ms both;
+}
+
+@supports (backdrop-filter: blur(14px)) {
+  .board-state-card {
+    backdrop-filter: blur(14px) saturate(1.2);
+  }
+}
+
+.board-state-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background-color: var(--ui-accent);
+  color: var(--ui-accent-ink);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  animation: ct-float-gentle 3.2s ease-in-out infinite;
+}
+
+.board-state-card p {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ui-text-primary);
+}
+
+.board-state-hint-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ui-text-muted);
+  opacity: 0.78;
+  animation: ct-nudge-down 2.1s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   Pilha de Papéis Amarelos (até 3 camadas visíveis, contagem real, mais novo na frente)
+   -------------------------------------------------------------------------- */
+.note-stack {
+  position: absolute;
+  /* Dimensão canônica idêntica a NOTE_W / BOARD_W e NOTE_H / BOARD_H (136 / 1000 e 136 / 625) */
+  width: 13.6%;
+  height: 21.76%;
+  container-type: inline-size;
+  left: calc(var(--stack-x) * 1%);
+  top: calc(var(--stack-y) * 1%);
+  transform: translate(-50%, -50%) rotate(var(--stack-rot, 1.2deg));
+  transform-origin: 50% 9%;
+  z-index: 2;
+  will-change: transform;
+  transition:
+    transform 260ms var(--ease-spring),
+    filter 220ms var(--ease-ct);
+}
+
+.note-stack:hover,
+.note-stack:focus-within {
+  z-index: 12;
+  transform: translate(-50%, -50%) rotate(calc(var(--stack-rot, 1.2deg) * 0.35)) scale(1.045);
+}
+
+.note-stack.is-entering {
+  animation: ct-stack-enter 560ms var(--ease-spring) both;
+  animation-delay: min(calc(var(--reveal-index, 0) * 65ms), 380ms);
+}
+
+.note-stack.is-just-placed {
+  animation: ct-note-place 520ms var(--ease-spring) both;
+  z-index: 14;
+}
+
+/* Onda sutil na cortiça ao fixar um recado */
+.note-stack.is-just-placed::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 248, 214, 0.9);
+  pointer-events: none;
+  z-index: 1;
+  animation: ct-pin-ripple 620ms var(--ease-paper) forwards;
+}
+
+.note-stack.is-just-placed .stack-pin {
+  animation: ct-pin-tack 460ms var(--ease-spring) both;
+}
+
+/* Explosão sutil de confete/brilhos dourados e CT ao concluir um novo recado */
+.note-confetti-burst {
+  position: absolute;
+  left: 50%;
+  top: 10%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.note-confetti-piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background-color: var(--confetti-color, #f6c453);
+  opacity: 0;
+  animation: ct-confetti-pop 680ms var(--ease-paper) var(--delay, 0ms) both;
+  box-shadow: 0 1px 3px rgba(24, 16, 4, 0.24);
+}
+
+.note-confetti-piece--ribbon {
+  width: 7px;
+  height: 4px;
+  border-radius: 1.5px;
+}
+
+.note-confetti-piece--dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+}
+
+.note-confetti-piece--sparkle {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+}
+
+.note-stack.is-removing {
+  animation: ct-note-remove 260ms var(--ease-ct) forwards;
+}
+
+.note-stack.is-revealing .note-paper-front {
+  animation: ct-note-reveal 360ms var(--ease-spring) both;
+}
+
+/* Camadas traseiras decorativas (somente 1 ou 2 atrás da frente = até 3 papéis visíveis) */
+.note-layer-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px 2px 3px 2px;
+  background: linear-gradient(155deg, var(--paper-back-top) 0%, var(--paper-back-bottom) 100%);
+  pointer-events: none;
+  box-shadow:
+    1px 2px 3px rgba(42, 24, 8, 0.24),
+    3px 6px 11px rgba(42, 24, 8, 0.18);
+  transition: transform 280ms var(--ease-spring), box-shadow 220ms var(--ease-ct);
+}
+
+.note-layer-back--1 {
+  transform: translate(5px, 4px) rotate(2.6deg);
+}
+
+.note-layer-back--2 {
+  transform: translate(-5px, 6px) rotate(-3.1deg);
+  filter: brightness(0.95);
+}
+
+/* Ao passar o mouse ou focar, as camadas da pilha se abrem em leque suavemente */
+.note-stack:hover .note-layer-back--1,
+.note-stack:focus-within .note-layer-back--1,
+.note-stack[data-drop-state='merge-pin'] .note-layer-back--1,
+.note-stack[data-drop-state='merge-edge'] .note-layer-back--1 {
+  transform: translate(9px, 5px) rotate(4.8deg);
+}
+
+.note-stack:hover .note-layer-back--2,
+.note-stack:focus-within .note-layer-back--2,
+.note-stack[data-drop-state='merge-pin'] .note-layer-back--2,
+.note-stack[data-drop-state='merge-edge'] .note-layer-back--2 {
+  transform: translate(-9px, 8px) rotate(-5.2deg);
+}
+
+/* Botão único clicável do cartão (sem elementos interativos aninhados!) */
+.note-stack-trigger {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 23% 10.5% 12%;
+  border: 0;
+  border-radius: 2px 2px 4px 2px;
+  text-align: left;
+  font-family: var(--font-note);
+  color: var(--paper-ink);
+  cursor: pointer;
+  background-color: var(--paper-mid);
+  background-image:
+    /* Faixa adesiva superior sutil + leve reflexo de papel */
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 20%),
+    /* Luz superior esquerda -> sombra quente inferior direita */
+    linear-gradient(148deg, var(--paper-top) 0%, var(--paper-mid) 56%, var(--paper-bottom) 100%),
+    /* Fibra sutil de papel fosco */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.035'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23p)'/%3E%3C/svg%3E");
+  /* Profundidade de contato + projeção inferior direita realista */
+  box-shadow:
+    0 1px 2px rgba(42, 24, 8, 0.3),
+    4px 7px 13px rgba(38, 22, 8, 0.25),
+    1px 12px 18px -6px rgba(38, 22, 8, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition:
+    transform 240ms var(--ease-spring),
+    box-shadow 220ms var(--ease-ct);
+}
+
+/* Sombra curva sob o canto inferior direito levemente levantado */
+.note-stack-trigger::before {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 4px;
+  width: 58%;
+  height: 14px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  background: rgba(34, 20, 6, 0.24);
+  filter: blur(5px);
+  transform: rotate(3.5deg);
+  transition: transform 240ms var(--ease-spring), opacity 220ms var(--ease-ct);
+}
+
+/* Dobra sutil do canto inferior direito do papel */
+.note-stack-trigger::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  border-radius: 0 0 3px 0;
+  background: linear-gradient(
+    315deg,
+    var(--paper-curl-shade) 0%,
+    var(--paper-curl-hi) 46%,
+    transparent 52%
+  );
+  transition: width 220ms var(--ease-ct), height 220ms var(--ease-ct);
+}
+
+.note-stack-trigger:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 3px 6px rgba(42, 24, 8, 0.3),
+    8px 16px 24px rgba(38, 22, 8, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.note-stack-trigger:hover::before {
+  transform: rotate(5deg) translate(2px, 4px);
+  opacity: 0.85;
+}
+
+.note-stack-trigger:hover::after {
+  width: 20px;
+  height: 20px;
+}
+
+.note-stack-trigger:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.note-stack-trigger:focus-visible {
+  outline: 3px solid var(--ui-focus-ring);
+  outline-offset: 4px;
+}
+
+/* Affordance tátil sutil em recados autorais arrastáveis na frente da pilha */
+.note-stack[data-movable='true'] .note-stack-trigger {
+  cursor: grab;
+}
+
+.note-stack[data-movable='true'] .note-stack-trigger:active {
+  cursor: grabbing;
+}
+
+.note-move-affordance {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background-color: rgba(255, 248, 212, 0.86);
+  color: var(--paper-ink-muted);
+  box-shadow: 0 1px 3px rgba(35, 33, 30, 0.16);
+  opacity: 0.78;
+  pointer-events: none;
+  transition: opacity var(--dur-hover) var(--ease-ct), transform var(--dur-hover) var(--ease-spring);
+}
+
+.note-stack[data-movable='true']:hover .note-move-affordance,
+.note-stack[data-movable='true']:focus-within .note-move-affordance {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.note-stack.is-moving-source {
+  opacity: 0.48;
+  filter: saturate(0.75);
+}
+
+.note-preview-text {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: clamp(11px, 7.8cqi, 15.5px);
+  line-height: 1.34;
+  font-weight: 500;
+  letter-spacing: -0.006em;
+  color: var(--paper-ink);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.note-preview-text .note-run[data-note-size='sm'],
+.note-preview-text[data-note-size='sm'] {
+  font-size: clamp(9.5px, 6.3cqi, 13px);
+  line-height: 1.32;
+}
+
+.note-preview-text .note-run[data-note-size='md'] {
+  font-size: clamp(11px, 7.8cqi, 15.5px);
+  line-height: 1.34;
+}
+
+.note-preview-text .note-run[data-note-size='lg'],
+.note-preview-text[data-note-size='lg'] {
+  font-size: clamp(13.5px, 10.6cqi, 21px);
+  line-height: 1.22;
+}
+
+.note-preview-text[data-note-size='sm'] {
+  -webkit-line-clamp: 6;
+}
+
+.note-preview-text[data-note-size='lg'] {
+  -webkit-line-clamp: 4;
+}
+
+.note-preview-text--with-photo,
+.note-preview-text--with-photo[data-note-size='sm'],
+.note-preview-text--with-photo[data-note-size='lg'] {
+  -webkit-line-clamp: 2;
+}
+
+/* Foto anexada exibida diretamente no cartão amarelo (estilo instantânea) */
+.note-card-photo-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  margin-top: 6%;
+  padding: 2.5px;
+  border-radius: 3px;
+  background: rgba(255, 253, 246, 0.92);
+  box-shadow:
+    0 2px 5px rgba(34, 20, 6, 0.2),
+    inset 0 0 0 1px rgba(92, 62, 18, 0.14);
+  overflow: hidden;
+  display: flex;
+  pointer-events: none;
+}
+
+.note-card-photo-wrap[hidden] {
+  display: none;
+}
+
+.note-card-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 2px;
+  display: block;
+}
+
+/* Estilização tipográfica controlada (compartilhada entre mural, editor, leitor e apresentação) */
+.note-run[data-note-bold='true'],
+[data-note-bold='true'] {
+  font-weight: 700;
+}
+
+.note-run[data-note-italic='true'],
+[data-note-italic='true'] {
+  font-style: italic;
+}
+
+.note-run[data-note-underline='true'],
+[data-note-underline='true'] {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1.5px;
+}
+
+[data-note-align='left'] {
+  text-align: left;
+}
+
+[data-note-align='center'] {
+  text-align: center;
+}
+
+.note-run[data-note-color='ink'],
+[data-note-color='ink'] {
+  color: #22201c;
+}
+
+.note-run[data-note-color='teal'],
+[data-note-color='teal'] {
+  color: #00474a;
+}
+
+.note-run[data-note-color='orange'],
+[data-note-color='orange'] {
+  color: #b84200;
+}
+
+.note-run[data-note-color='crimson'],
+[data-note-color='crimson'] {
+  color: #a61c24;
+}
+
+.note-run[data-note-color='cobalt'],
+[data-note-color='cobalt'] {
+  color: #1a469e;
+}
+
+.note-run[data-note-color='violet'],
+[data-note-color='violet'] {
+  color: #5b21b6;
+}
+
+.note-run[data-note-color='emerald'],
+[data-note-color='emerald'] {
+  color: #0f6b48;
+}
+
+/* Contagem real de recados na pilha (exibida quando count > 1) */
+.stack-count-badge {
+  position: absolute;
+  right: -8px;
+  top: 8px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background-color: var(--ct-brand-teal-official);
+  color: #ffffff;
+  border: 2px solid #fff9d6;
+  box-shadow: 0 3px 8px rgba(24, 18, 10, 0.36);
+  pointer-events: none;
+  z-index: 6;
+  transition: transform 240ms var(--ease-spring);
+}
+
+.note-stack:hover .stack-count-badge,
+.note-stack:focus-within .stack-count-badge {
+  transform: scale(1.12) translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   Alfinete Colorido 3D (presente em TODA pilha, mesmo com 1 recado)
+   Cabeça acrílica translúcida + reflexo especular + pino metálico + sombra longa.
+   -------------------------------------------------------------------------- */
+.stack-pin {
+  position: absolute;
+  left: 50%;
+  top: 7.5%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 7;
+  background:
+    radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.35) 18%, transparent 42%),
+    radial-gradient(circle at 68% 72%, rgba(0, 0, 0, 0.38) 0%, transparent 58%),
+    var(--pin-color, #dc2626);
+  box-shadow:
+    /* Borda plástica 3D */
+    inset 0 -3px 4px rgba(0, 0, 0, 0.36),
+    inset 0 1.5px 2.5px rgba(255, 255, 255, 0.55),
+    /* Sombra justa da base do alfinete */
+    0 2px 3px rgba(26, 14, 4, 0.5),
+    /* Sombra direcional projetada no papel (luz alto-esquerda -> baixo-direita) */
+    4px 7px 7px rgba(28, 16, 6, 0.34);
+  transition:
+    transform 240ms var(--ease-spring),
+    box-shadow 220ms var(--ease-ct);
+}
+
+/* Topo interno abobadado do alfinete */
+.stack-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 32%,
+    rgba(255, 255, 255, 0.65) 0%,
+    rgba(255, 255, 255, 0.14) 45%,
+    rgba(0, 0, 0, 0.2) 100%
+  );
+  box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.22);
+}
+
+.note-stack:hover .stack-pin {
+  transform: translate(-50%, -54%) scale(1.08);
+  box-shadow:
+    inset 0 -3px 4px rgba(0, 0, 0, 0.36),
+    inset 0 1.5px 2.5px rgba(255, 255, 255, 0.65),
+    0 3px 4px rgba(26, 14, 4, 0.48),
+    5px 9px 10px rgba(28, 16, 6, 0.34);
+}
+
+.stack-pin[data-pin-color='crimson'] { --pin-color: #d62828; }
+.stack-pin[data-pin-color='cobalt'] { --pin-color: #2563eb; }
+.stack-pin[data-pin-color='emerald'] { --pin-color: #059669; }
+.stack-pin[data-pin-color='tangerine'] { --pin-color: #ea580c; }
+.stack-pin[data-pin-color='violet'] { --pin-color: #7c3aed; }
+.stack-pin[data-pin-color='teal'] { --pin-color: #005f63; }
+.stack-pin[data-pin-color='amber'] { --pin-color: #d97706; }
+
+/* --------------------------------------------------------------------------
+   Feedback visual dinâmico do Modo de Colocação (alvo no alfinete/borda vs corpo)
+   -------------------------------------------------------------------------- */
+.note-stack[data-drop-state='merge-pin'] .stack-pin,
+.note-stack[data-drop-state='merge-edge'] .stack-pin {
+  transform: translate(-50%, -50%) scale(1.32);
+  box-shadow:
+    0 0 0 4px #ffffff,
+    0 0 0 8px rgba(0, 58, 61, 0.45),
+    4px 8px 12px rgba(24, 18, 10, 0.44);
+  animation: ct-target-pulse 1.1s ease-in-out infinite;
+}
+
+.note-stack[data-drop-state='merge-edge'] .note-stack-trigger {
+  box-shadow:
+    0 0 0 3px #ffffff,
+    0 0 0 6px var(--ct-brand-teal-official),
+    6px 12px 20px rgba(24, 18, 10, 0.34);
+}
+
+.note-stack[data-drop-state='invalid-body'] .note-stack-trigger {
+  box-shadow:
+    0 0 0 3px #ffffff,
+    0 0 0 6px #dc2626,
+    6px 12px 18px rgba(24, 18, 10, 0.32);
+}
+
+/* Papel segurado pelo ponteiro/teclado durante o posicionamento
+   Mesmas dimensões exatas de .note-stack (13.6% x 21.76%), sem inflar padding pelo container pai */
+.placement-ghost {
+  --ghost-tilt: -1.4deg;
+
+  position: absolute;
+  width: 13.6%;
+  height: 21.76%;
+  container-type: inline-size;
+  left: calc(var(--ghost-x, 50) * 1%);
+  top: calc(var(--ghost-y, 50) * 1%);
+  padding: 0;
+  transform: translate(-50%, -50%) scale(1.03) rotate(var(--ghost-tilt));
+  transform-origin: 50% 10%;
+  pointer-events: none;
+  z-index: 20;
+  border-radius: 2px 2px 4px 2px;
+  box-shadow:
+    0 18px 34px rgba(28, 16, 6, 0.4),
+    0 5px 12px rgba(28, 16, 6, 0.24);
+  border: 2px solid transparent;
+  transition:
+    border-color 150ms var(--ease-ct),
+    opacity 150ms var(--ease-ct),
+    box-shadow 150ms var(--ease-ct),
+    transform 90ms linear;
+}
+
+.placement-ghost-paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 23% 10.5% 12%;
+  border-radius: inherit;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0) 20%),
+    linear-gradient(148deg, var(--paper-top) 0%, var(--paper-mid) 58%, var(--paper-bottom) 100%);
+  color: var(--paper-ink);
+}
+
+.placement-ghost-pin {
+  position: absolute;
+  left: 50%;
+  top: 7.5%;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, -68%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.92) 0%, transparent 42%),
+    var(--ct-brand-orange-official);
+  box-shadow:
+    inset 0 -2px 3px rgba(0, 0, 0, 0.34),
+    4px 10px 10px rgba(24, 14, 4, 0.34);
+  pointer-events: none;
+}
+
+.placement-ghost[data-validity='valid-new'] {
+  border-color: #059669;
+  box-shadow:
+    0 0 0 4px rgba(5, 150, 105, 0.3),
+    0 22px 42px rgba(28, 16, 6, 0.4);
+}
+
+.placement-ghost[data-validity='valid-merge'] {
+  border-color: var(--ct-brand-teal-official);
+  box-shadow:
+    0 0 0 4px rgba(0, 58, 61, 0.34),
+    0 22px 42px rgba(28, 16, 6, 0.4);
+  opacity: 0.94;
+}
+
+.placement-ghost[data-validity='invalid'] {
+  border-color: #dc2626;
+  box-shadow:
+    0 0 0 4px rgba(220, 38, 38, 0.34),
+    0 20px 36px rgba(28, 16, 6, 0.36);
+  opacity: 0.84;
+}
+
+/* Papel segurado inicial (permite iniciar o arraste diretamente do papel) */
+.held-paper-dock {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.held-paper-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(92, 62, 18, 0.34);
+  background: linear-gradient(148deg, var(--paper-top) 0%, var(--paper-bottom) 100%);
+  color: var(--paper-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: grab;
+  box-shadow:
+    0 4px 12px rgba(42, 24, 8, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  touch-action: none;
+  transition: transform var(--dur-hover) var(--ease-spring), box-shadow var(--dur-hover) var(--ease-ct);
+}
+
+.held-paper-chip:hover {
+  transform: translateY(-2px) rotate(-1deg);
+  box-shadow: 0 8px 18px rgba(42, 24, 8, 0.28);
+}
+
+.held-paper-chip:active {
+  cursor: grabbing;
+  transform: scale(1.04) rotate(-2deg);
+}
+
+/* --------------------------------------------------------------------------
+   Responsividade Mobile (< 768px): mural sem overflow horizontal,
+   layout semântico em 1 ou 2 colunas dentro da cortiça com tipografia legível
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .wall-stage {
+    padding: 10px 12px 24px;
+  }
+
+  .site-chrome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0 6px;
+    margin-bottom: -6px;
+  }
+
+  .chrome-spacer {
+    display: none;
+  }
+
+  .brand-stickers {
+    gap: 8px;
+  }
+
+  .sticker-ct-badge {
+    width: 40px;
+    height: 40px;
+    padding: 5px;
+  }
+
+  .site-title-stickers {
+    font-size: clamp(26px, 7.6vw, 36px);
+    gap: 8px;
+  }
+
+  .scene-main {
+    justify-content: flex-start;
+  }
+
+  .board-frame-outer {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+  }
+
+  .cork-board {
+    aspect-ratio: auto;
+    min-height: 380px;
+    padding: 18px 14px 22px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    align-content: start;
+  }
+
+  .note-stack {
+    position: relative;
+    width: 100%;
+    height: auto;
+    min-height: 152px;
+    left: auto;
+    top: auto;
+    transform: rotate(var(--stack-rot, 0.8deg));
+  }
+
+  .note-stack:hover,
+  .note-stack:focus-within {
+    transform: rotate(var(--stack-rot, 0.8deg));
+  }
+
+  .note-stack-trigger {
+    min-height: 152px;
+    padding: 36px 16px 18px;
+  }
+
+  .note-preview-text {
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-line-clamp: 6;
+  }
+
+  .note-preview-text[data-note-size='sm'] {
+    font-size: 13.5px;
+    line-height: 1.42;
+  }
+
+  .note-preview-text[data-note-size='lg'] {
+    font-size: 18px;
+    line-height: 1.32;
+  }
+
+  .note-preview-text--with-photo,
+  .note-preview-text--with-photo[data-note-size='sm'],
+  .note-preview-text--with-photo[data-note-size='lg'] {
+    -webkit-line-clamp: 3;
+  }
+
+  .note-card-photo-wrap {
+    flex: 0 0 auto;
+    aspect-ratio: 16 / 10;
+    max-height: 160px;
+    margin-top: 10px;
+  }
+
+  .stack-pin {
+    top: 16px;
+    width: 22px;
+    height: 22px;
+  }
+
+  .placement-ghost {
+    display: none;
+  }
+
+  .board-state-overlay {
+    position: relative;
+    min-height: 300px;
+  }
+}
+
+@media (min-width: 520px) and (max-width: 767px) {
+  .cork-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Alvos dedicados de colocação no layout compacto (< 768px):
+   - Corpo do papel permanece INVÁLIDO (não empilha nem sobrepõe, retém rascunho)
+   - Alvos >= 44x44px dedicados exclusivamente ao alfinete e à borda exposta
+   - Espaços livres selecionáveis diretamente na cortiça mapeados à geometria canônica
+   -------------------------------------------------------------------------- */
+.note-stack.is-placing-compact .note-paper-body-invalid {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 152px;
+  padding: 40px 54px 18px 16px;
+  border-radius: 2px 2px 3px 2px;
+  color: var(--paper-ink);
+  cursor: not-allowed;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 18%),
+    linear-gradient(148deg, var(--paper-top) 0%, var(--paper-mid) 58%, var(--paper-bottom) 100%);
+  box-shadow:
+    0 1px 2px rgba(46, 26, 8, 0.28),
+    3px 6px 10px rgba(42, 24, 8, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.note-stack[data-drop-state='invalid-body'] .note-paper-body-invalid {
+  box-shadow:
+    0 0 0 3px #ffffff,
+    0 0 0 6px #dc2626,
+    4px 8px 14px rgba(24, 18, 10, 0.3);
+}
+
+.stack-pin-target {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  background-color: rgba(0, 58, 61, 0.22);
+  cursor: pointer;
+  z-index: 7;
+  box-shadow: 0 0 0 2px var(--ct-brand-teal-official);
+  transition: transform var(--dur-hover) var(--ease-spring), box-shadow var(--dur-hover) var(--ease-ct);
+}
+
+.stack-pin-target .stack-pin {
+  position: static;
+  transform: none;
+}
+
+.stack-pin-target:hover,
+.stack-pin-target:focus-visible,
+.note-stack[data-drop-state='merge-pin'] .stack-pin-target {
+  background-color: rgba(0, 58, 61, 0.36);
+  box-shadow:
+    0 0 0 3px #ffffff,
+    0 0 0 6px var(--ct-brand-teal-official);
+}
+
+.stack-pin-target:focus-visible {
+  outline: 3px solid var(--ui-focus-ring);
+  outline-offset: 2px;
+}
+
+.stack-edge-target {
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  min-height: 72px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 2px dashed var(--ct-brand-teal-official);
+  background-color: rgba(255, 249, 214, 0.92);
+  color: var(--ct-brand-teal-official);
+  cursor: pointer;
+  z-index: 6;
+  box-shadow: 0 2px 8px rgba(24, 18, 10, 0.22);
+  transition: background-color var(--dur-hover) var(--ease-ct), box-shadow var(--dur-hover) var(--ease-ct);
+}
+
+.stack-edge-target:hover,
+.stack-edge-target:focus-visible,
+.note-stack[data-drop-state='merge-edge'] .stack-edge-target {
+  background-color: #ffffff;
+  box-shadow:
+    0 0 0 3px #ffffff,
+    0 0 0 6px var(--ct-brand-teal-official);
+}
+
+.stack-edge-target:focus-visible {
+  outline: 3px solid var(--ui-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Espaços livres selecionáveis diretamente sobre a cortiça no layout compacto */
+.cork-vacant-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 92px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 2px dashed rgba(255, 248, 224, 0.88);
+  background-color: rgba(46, 26, 10, 0.24);
+  color: #fffdf5;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-ct),
+    border-color var(--dur-hover) var(--ease-ct),
+    box-shadow var(--dur-hover) var(--ease-ct),
+    transform var(--dur-hover) var(--ease-spring);
+}
+
+.cork-vacant-slot:hover,
+.cork-vacant-slot[data-drag-hover='true'] {
+  background-color: rgba(5, 150, 105, 0.36);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.45);
+  transform: translateY(-1px);
+}
+
+.cork-vacant-slot:focus-visible {
+  outline: 3px solid var(--ui-focus-ring);
+  outline-offset: 3px;
+  background-color: rgba(5, 150, 105, 0.32);
+}
+
+.cork-vacant-slot-pin {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background-color: rgba(5, 150, 105, 0.78);
+}
+
+.compact-drag-float {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 132px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 60;
+  background: linear-gradient(148deg, var(--paper-top) 0%, var(--paper-bottom) 100%);
+  color: var(--paper-ink);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 14px 30px rgba(24, 16, 8, 0.44);
+  transform: translate(-50%, -50%) scale(1.04) rotate(-1.5deg);
+}
+
+.compact-drag-float[data-validity='valid'] {
+  outline: 3px solid #059669;
+}
+
+.compact-drag-float[data-validity='invalid'] {
+  outline: 3px solid #dc2626;
+}
+
+/* --------------------------------------------------------------------------
+   Keyframes orgânicos e físicos (entrada da cena, pêndulo, afixação, ondas)
+   -------------------------------------------------------------------------- */
+@keyframes ct-chrome-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ct-sticker-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.76) rotate(calc(var(--letter-rot, 0deg) - 10deg));
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.06) rotate(calc(var(--letter-rot, 0deg) + 2deg));
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(var(--letter-rot, 0deg));
+  }
+}
+
+@keyframes ct-board-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.984);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ct-banner-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes ct-state-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ct-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ct-stack-enter {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% - 14px)) scale(0.92) rotate(calc(var(--stack-rot, 1deg) - 5deg));
+  }
+  68% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.02) rotate(calc(var(--stack-rot, 1deg) + 1.4deg));
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(var(--stack-rot, 1deg));
+  }
+}
+
+@keyframes ct-note-place {
+  0% {
+    opacity: 0.45;
+    transform: translate(-50%, calc(-50% - 22px)) scale(1.1) rotate(calc(var(--stack-rot, 1deg) - 4.5deg));
+  }
+  58% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.97) rotate(calc(var(--stack-rot, 1deg) + 1.8deg));
+  }
+  82% {
+    transform: translate(-50%, -50%) scale(1.015) rotate(calc(var(--stack-rot, 1deg) - 0.6deg));
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(var(--stack-rot, 1deg));
+  }
+}
+
+@keyframes ct-pin-tack {
+  0% {
+    transform: translate(-50%, -140%) scale(1.55);
+    opacity: 0.4;
+  }
+  55% {
+    transform: translate(-50%, -44%) scale(0.9);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ct-pin-ripple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.7);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(3.4);
+    opacity: 0;
+  }
+}
+
+@keyframes ct-note-remove {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(var(--stack-rot, 1deg));
+  }
+  35% {
+    opacity: 0.9;
+    transform: translate(-50%, calc(-50% - 8px)) scale(1.03) rotate(calc(var(--stack-rot, 1deg) + 3deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% - 26px)) scale(0.88) rotate(calc(var(--stack-rot, 1deg) + 10deg));
+  }
+}
+
+@keyframes ct-note-reveal {
+  0% {
+    opacity: 0.55;
+    transform: translateY(7px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ct-target-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 3px #ffffff,
+      0 0 0 7px rgba(0, 58, 61, 0.42),
+      4px 8px 12px rgba(24, 18, 10, 0.42);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px #ffffff,
+      0 0 0 12px rgba(0, 58, 61, 0.16),
+      4px 8px 12px rgba(24, 18, 10, 0.42);
+  }
+}
+
+@keyframes ct-float-gentle {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+}
+
+@keyframes ct-nudge-down {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(4px);
+    opacity: 1;
+  }
+}
+
+@keyframes ct-soft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes ct-theme-halo {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.62;
+  }
+  100% {
+    transform: scale(1.58);
+    opacity: 0;
+  }
+}
+
+@keyframes ct-confetti-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx) * 0.45), calc(-50% + var(--dy) * 0.45)) scale(1.08)
+      rotate(calc(var(--rot) * 0.35));
+  }
+  72% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 18px)) scale(0.45)
+      rotate(var(--rot));
+  }
+}
+
+@media (max-width: 767px) {
+  @keyframes ct-stack-enter {
+    from {
+      opacity: 0;
+      transform: translateY(10px) rotate(var(--stack-rot, 0.8deg));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) rotate(var(--stack-rot, 0.8deg));
+    }
+  }
+
+  @keyframes ct-note-place {
+    0% {
+      opacity: 0.4;
+      transform: translateY(-12px) scale(1.04) rotate(var(--stack-rot, 0.8deg));
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1) rotate(var(--stack-rot, 0.8deg));
+    }
+  }
+
+  @keyframes ct-note-remove {
+    from {
+      opacity: 1;
+      transform: scale(1) rotate(var(--stack-rot, 0.8deg));
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.93) rotate(var(--stack-rot, 0.8deg));
+    }
+  }
+}

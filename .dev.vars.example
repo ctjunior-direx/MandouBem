@@ -1,0 +1,18 @@
+# Copie este arquivo para `.dev.vars` para desenvolvimento local com `wrangler dev`.
+# NUNCA faça commit de `.dev.vars` nem coloque credenciais reais em arquivos versionados.
+
+APP_ENV=development
+FILEBASE_ENDPOINT=https://s3.filebase.com
+FILEBASE_REGION=us-east-1
+FILEBASE_BUCKET=replace-with-your-private-filebase-bucket
+FILEBASE_ACCESS_KEY_ID=replace-with-filebase-access-key-id
+FILEBASE_SECRET_ACCESS_KEY=replace-with-filebase-secret-access-key
+
+# Segredo usado como pepper server-side para hash SHA-256 dos tokens de autoria.
+TOKEN_PEPPER=replace-with-random-64-char-hex-secret
+
+# Opcional: segredo administrativo somente server-side (deixe vazio para desabilitar).
+ADMIN_SECRET=
+
+# Opcional: origens adicionais permitidas separadas por vírgula (ex.: http://localhost:5173)
+ALLOWED_ORIGINS=http://localhost:5173
