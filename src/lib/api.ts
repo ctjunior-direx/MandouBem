@@ -6,6 +6,7 @@ import type {
   CreateNoteResponseDTO,
   DeleteNoteResponseDTO,
   MoveNoteResponseDTO,
+  MoveStackResponseDTO,
   NoteImageUpdate,
   NotePlacement,
   NoteStyle,
@@ -18,6 +19,7 @@ import {
   deleteDemoNote,
   listDemoStacks,
   moveDemoNote,
+  moveDemoStack,
   undoDemoDeleteNote,
   updateDemoNote,
 } from './demo-store';
@@ -224,6 +226,39 @@ export class BoardApiClient {
     }
 
     return (await response.json()) as MoveNoteResponseDTO;
+  }
+
+  async moveStack(
+    stackId: string,
+    placement: NotePlacement,
+  ): Promise<MoveStackResponseDTO> {
+    if (this.runtimeMode === 'demo-local') {
+      return moveDemoStack(stackId, placement);
+    }
+
+    if (this.runtimeMode === 'unconfigured-production') {
+      throw new Error('Operação indisponível sem backend configurado.');
+    }
+
+    const token = getOrCreateOwnerToken();
+    const response = await fetch(`/api/stacks/${encodeURIComponent(stackId)}/move`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        [OWNER_TOKEN_HEADER]: token,
+      },
+      body: JSON.stringify({ placement }),
+    });
+
+    if (!response.ok) {
+      const errMsg = await parseErrorMessage(
+        response,
+        'Não foi possível mover a pilha. A posição original foi mantida.',
+      );
+      throw new Error(errMsg);
+    }
+
+    return (await response.json()) as MoveStackResponseDTO;
   }
 
   async updateNote(

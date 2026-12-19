@@ -14,6 +14,7 @@ import {
 export interface ReaderDialogOptions {
   onRequestDeleteNote: (note: NoteDTO, isLastInStack: boolean) => Promise<boolean>;
   onRequestMoveNote: (note: NoteDTO, stack: StackDTO) => void;
+  onRequestMoveStack?: (stack: StackDTO) => void;
   onRequestEditNote: (note: NoteDTO, stack: StackDTO, trigger: HTMLElement | null) => void;
 }
 
@@ -331,6 +332,30 @@ export class ReaderDialog {
         this.openDeleteConfirm(note, total === 1);
       });
       this.footerEl.appendChild(removeBtn);
+    }
+
+    const canMoveStack =
+      total > 1 &&
+      Boolean(this.options.onRequestMoveStack) &&
+      this.stack.notes.some((n) => n.isOwned);
+    if (canMoveStack) {
+      const currentStack = this.stack;
+      const moveStackBtn = el(
+        'button',
+        {
+          type: 'button',
+          class: 'ui-btn',
+        },
+        [createMoveIcon(18), 'Mover pilha'],
+      );
+      moveStackBtn.addEventListener('click', () => {
+        if (this.element.open) {
+          this.element.close();
+        }
+        this.stack = null;
+        this.options.onRequestMoveStack?.(currentStack);
+      });
+      this.footerEl.appendChild(moveStackBtn);
     }
 
     const closeFooterBtn = el('button', { type: 'button', class: 'ui-btn' }, ['Fechar']);

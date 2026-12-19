@@ -37,6 +37,7 @@ export interface BoardViewOptions {
   onOpenStack: (stack: StackDTO, trigger: HTMLElement) => void;
   onCommitPlacement: (placement: CreateNotePlacement) => Promise<void>;
   onCommitMove: (note: NoteDTO, placement: NotePlacement) => Promise<void>;
+  onCommitMoveStack?: (stack: StackDTO, placement: NotePlacement) => Promise<void>;
   onReturnToEditor: (draft: DraftNote) => void;
   onCancelMove?: (sourceStackId: string) => void;
 }
@@ -53,6 +54,14 @@ type PlacementSession =
       note: NoteDTO;
       sourceStackId: string;
       isSingleNoteStack: boolean;
+      originX: number;
+      originY: number;
+    }
+  | {
+      mode: 'move-stack';
+      stack: StackDTO;
+      frontNote: NoteDTO;
+      sourceStackId: string;
       originX: number;
       originY: number;
     };
@@ -179,7 +188,7 @@ export class BoardView {
     return this.session !== null;
   }
 
-  getPlacementMode(): 'create' | 'move' | null {
+  getPlacementMode(): 'create' | 'move' | 'move-stack' | null {
     return this.session?.mode ?? null;
   }
 
@@ -204,6 +213,29 @@ export class BoardView {
         note,
         sourceStackId: stack.id,
         isSingleNoteStack: stack.count === 1,
+        originX: stack.x,
+        originY: stack.y,
+      },
+      initialDragPoint,
+    );
+  }
+
+  startMoveStack(
+    stack: StackDTO,
+    initialDragPoint?: { clientX: number; clientY: number },
+  ): void {
+    const frontNote = stack.notes[0];
+    if (!frontNote) return;
+    if (stack.count <= 1) {
+      this.startMoveNote(frontNote, stack, initialDragPoint);
+      return;
+    }
+    this.beginSession(
+      {
+        mode: 'move-stack',
+        stack,
+        frontNote,
+        sourceStackId: stack.id,
         originX: stack.x,
         originY: stack.y,
       },
@@ -368,33 +400,33 @@ export class BoardView {
 
   private getSessionMessage(): string {
     if (!this.session) return '';
-    return this.session.mode === 'create'
-      ? this.session.draft.message
-      : this.session.note.message;
+    if (this.session.mode === 'create') return this.session.draft.message;
+    if (this.session.mode === 'move-stack') return this.session.frontNote.message;
+    return this.session.note.message;
   }
 
   private getSessionStyle(): NoteStyle | undefined {
     if (!this.session) return undefined;
-    return this.session.mode === 'create'
-      ? this.session.draft.style
-      : this.session.note.style;
+    if (this.session.mode === 'create') return this.session.draft.style;
+    if (this.session.mode === 'move-stack') return this.session.frontNote.style;
+    return this.session.note.style;
   }
 
   private getSessionImageUrl(): string | null {
     if (!this.session) return null;
-    return this.session.mode === 'create'
-      ? this.session.draft.imagePreviewUrl
-      : this.session.note.imageUrl;
+    if (this.session.mode === 'create') return this.session.draft.imagePreviewUrl;
+    if (this.session.mode === 'move-stack') return this.session.frontNote.imageUrl;
+    return this.session.note.imageUrl;
   }
 
   private getEvaluationOptions(): PlacementEvaluationOptions {
-    if (!this.session || this.session.mode !== 'move') {
+    if (!this.session || this.session.mode === 'create') {
       return {};
     }
     const opts: PlacementEvaluationOptions = {
       disallowMergeStackId: this.session.sourceStackId,
     };
-    if (this.session.isSingleNoteStack) {
+    if (this.session.mode === 'move-stack' || this.session.isSingleNoteStack) {
       opts.ignoreCollisionStackId = this.session.sourceStackId;
       opts.noopOrigin = { x: this.session.originX, y: this.session.originY };
     }
@@ -402,17 +434,20 @@ export class BoardView {
   }
 
   private getVacantSpotsForSession(maxResults: number): Array<{ x: number; y: number }> {
-    const moveSession = this.session?.mode === 'move' ? this.session : null;
-    const collisionStacks =
-      moveSession && moveSession.isSingleNoteStack
-        ? this.stacks.filter((s) => s.id !== moveSession.sourceStackId)
-        : this.stacks;
+    const moveSession =
+      this.session && this.session.mode !== 'create' ? this.session : null;
+    const movesWholeStack =
+      moveSession !== null &&
+      (moveSession.mode === 'move-stack' || moveSession.isSingleNoteStack);
+    const collisionStacks = movesWholeStack
+      ? this.stacks.filter((s) => s.id !== moveSession.sourceStackId)
+      : this.stacks;
 
     const raw = findVacantSpots(collisionStacks, maxResults + 2);
-    if (!moveSession || !moveSession.isSingleNoteStack) {
+    if (!movesWholeStack || !moveSession) {
       return raw.slice(0, maxResults);
     }
-    // Exclui a coordenada original no-op ao mover pilha única
+    // Exclui a coordenada original no-op ao mover pilha inteira / pilha única
     return raw
       .filter(
         (spot) =>
@@ -491,7 +526,7 @@ export class BoardView {
       targets.push({ x: spot.x, y: spot.y });
     }
     const excludedStackId =
-      this.session?.mode === 'move' ? this.session.sourceStackId : null;
+      this.session && this.session.mode !== 'create' ? this.session.sourceStackId : null;
     for (const stack of this.stacks) {
       if (stack.id === excludedStackId) continue;
       targets.push({ x: stack.x, y: stack.y + PIN_CENTER_OFFSET_Y });
@@ -522,10 +557,15 @@ export class BoardView {
     this.bannerElement.dataset.status = 'on-track';
 
     const compact = this.isCompactViewport();
-    const isMove = this.session.mode === 'move';
+    const isMoveStack = this.session.mode === 'move-stack';
+    const isMove = this.session.mode === 'move' || isMoveStack;
+    const stackCount = this.session.mode === 'move-stack' ? this.session.stack.count : 1;
     const message = this.getSessionMessage();
-    const previewSnippet =
-      message.length > 28 ? `${message.slice(0, 28)}…` : message;
+    const previewSnippet = isMoveStack
+      ? `Pilha (${stackCount})`
+      : message.length > 28
+        ? `${message.slice(0, 28)}…`
+        : message;
 
     const heldPaperBtn = el(
       'button',
@@ -533,9 +573,11 @@ export class BoardView {
         type: 'button',
         class: 'held-paper-chip',
         'data-note-paper': getNotePaperColor(this.getSessionStyle()),
-        'aria-label': isMove
-          ? 'Segurar e arrastar recado para reposicionar em um espaço livre ou outra pilha'
-          : 'Segurar e arrastar recado para um espaço livre ou alfinete no mural',
+        'aria-label': isMoveStack
+          ? `Segurar e arrastar pilha inteira (${stackCount} recados)`
+          : isMove
+            ? 'Segurar e arrastar recado para reposicionar em um espaço livre ou outra pilha'
+            : 'Segurar e arrastar recado para um espaço livre ou alfinete no mural',
       },
       [previewSnippet],
     );
@@ -546,13 +588,17 @@ export class BoardView {
       this.startPointerDrag(e.clientX, e.clientY);
     });
 
-    const defaultHint = isMove
+    const defaultHint = isMoveStack
       ? compact
-        ? 'Movendo recado: toque em um espaço livre ou sobre outro post-it para empilhar. Esc cancela.'
-        : 'Movendo recado: passe o mouse sobre outro post-it para empilhar ou clique em um espaço livre. Setas movem, [ ] alternam alvos, Enter confirma e Esc cancela.'
-      : compact
-        ? 'Arraste o papel ou toque em um espaço livre na cortiça ou sobre outro post-it para empilhar. Esc volta ao editor.'
-        : 'Passe o mouse sobre um post-it existente para empilhar ou clique em um espaço livre. Setas movem, [ ] alternam alvos, Enter confirma e Esc volta ao editor.';
+        ? `Movendo pilha inteira (${stackCount} recados): toque em um espaço livre ou em outra pilha para juntar. Esc cancela.`
+        : `Movendo pilha inteira (${stackCount} recados): solte em um espaço livre ou sobre outra pilha para juntar todos. Esc cancela.`
+      : isMove
+        ? compact
+          ? 'Movendo recado: toque em um espaço livre ou sobre outro post-it para empilhar. Esc cancela.'
+          : 'Movendo recado: passe o mouse sobre outro post-it para empilhar ou clique em um espaço livre. Setas movem, [ ] alternam alvos, Enter confirma e Esc cancela.'
+        : compact
+          ? 'Arraste o papel ou toque em um espaço livre na cortiça ou sobre outro post-it para empilhar. Esc volta ao editor.'
+          : 'Passe o mouse sobre um post-it existente para empilhar ou clique em um espaço livre. Setas movem, [ ] alternam alvos, Enter confirma e Esc volta ao editor.';
 
     this.statusTextEl = el(
       'span',
@@ -637,7 +683,7 @@ export class BoardView {
     const compact = this.isCompactViewport();
     const placing = this.session !== null;
     const movingSourceStackId =
-      this.session?.mode === 'move' ? this.session.sourceStackId : null;
+      this.session && this.session.mode !== 'create' ? this.session.sourceStackId : null;
 
     // No modo compacto em posicionamento/movimentação, renderiza espaços livres selecionáveis diretamente na cortiça
     if (placing && compact) {
@@ -675,7 +721,7 @@ export class BoardView {
       if (!frontNote) return;
 
       const isSelfMoveSource = movingSourceStackId === stack.id;
-      const canLiftFromBoard = !placing && frontNote.isOwned;
+      const canLiftFromBoard = !placing && stack.notes.some((n) => n.isOwned);
 
       const classes = ['note-stack'];
       if (animateEntry) classes.push('is-entering');
@@ -942,23 +988,32 @@ export class BoardView {
         );
       }
 
+      const ghostChildren: Node[] = [
+        el(
+          'div',
+          {
+            class: 'placement-ghost-paper',
+            'data-note-paper': getNotePaperColor(this.getSessionStyle()),
+          },
+          ghostPaperChildren,
+        ),
+        el('span', { class: 'placement-ghost-pin', 'aria-hidden': 'true' }),
+      ];
+      if (this.session.mode === 'move-stack') {
+        ghostChildren.push(
+          el('span', { class: 'stack-count-badge', 'aria-hidden': 'true' }, [
+            String(this.session.stack.count),
+          ]),
+        );
+      }
+
       this.ghostEl = el(
         'div',
         {
           class: 'placement-ghost',
           'aria-hidden': 'true',
         },
-        [
-          el(
-            'div',
-            {
-              class: 'placement-ghost-paper',
-              'data-note-paper': getNotePaperColor(this.getSessionStyle()),
-            },
-            ghostPaperChildren,
-          ),
-          el('span', { class: 'placement-ghost-pin', 'aria-hidden': 'true' }),
-        ],
+        ghostChildren,
       );
       this.boardElement.appendChild(this.ghostEl);
       this.updatePlacementVisuals();
@@ -991,7 +1046,11 @@ export class BoardView {
     window.setTimeout(() => {
       this.suppressNextStackClick = false;
     }, 80);
-    this.startMoveNote(note, stack, { clientX: e.clientX, clientY: e.clientY });
+    if (stack.count > 1) {
+      this.startMoveStack(stack, { clientX: e.clientX, clientY: e.clientY });
+    } else {
+      this.startMoveNote(note, stack, { clientX: e.clientX, clientY: e.clientY });
+    }
   }
 
   private clearPendingLift(): void {
@@ -1364,7 +1423,8 @@ export class BoardView {
     }
 
     const ev = this.currentEval;
-    const isMove = this.session?.mode === 'move';
+    const isMoveStack = this.session?.mode === 'move-stack';
+    const isMove = this.session?.mode === 'move' || isMoveStack;
 
     if (this.ghostEl) {
       const clampedX = Math.max(0, Math.min(BOARD_W, this.cursorX));
@@ -1402,9 +1462,11 @@ export class BoardView {
     } else if (ev.kind === 'new-stack') {
       this.bannerElement.dataset.status = 'on-track';
       if (this.statusTextEl) {
-        this.statusTextEl.textContent = isMove
-          ? 'Espaço livre válido — solte ou pressione Enter para mover o recado.'
-          : 'Espaço livre válido — solte ou pressione Enter para criar nova pilha.';
+        this.statusTextEl.textContent = isMoveStack
+          ? 'Espaço livre válido — solte ou pressione Enter para mover a pilha inteira.'
+          : isMove
+            ? 'Espaço livre válido — solte ou pressione Enter para mover o recado.'
+            : 'Espaço livre válido — solte ou pressione Enter para criar nova pilha.';
       }
     } else if (ev.kind === 'invalid-self') {
       const selfNode = this.stackNodes.get(ev.stackId);
@@ -1462,11 +1524,19 @@ export class BoardView {
     this.isSubmitting = true;
     if (this.statusTextEl) {
       this.statusTextEl.textContent =
-        this.session.mode === 'move'
-          ? 'Reposicionando recado no mural...'
-          : 'Fixando recado no mural...';
+        this.session.mode === 'move-stack'
+          ? 'Reposicionando pilha no mural...'
+          : this.session.mode === 'move'
+            ? 'Reposicionando recado no mural...'
+            : 'Fixando recado no mural...';
     }
-    if (this.session.mode === 'move') {
+    if (this.session.mode === 'move-stack') {
+      if (this.options.onCommitMoveStack) {
+        await this.options.onCommitMoveStack(this.session.stack, placement);
+      } else {
+        await this.options.onCommitMove(this.session.frontNote, placement);
+      }
+    } else if (this.session.mode === 'move') {
       await this.options.onCommitMove(this.session.note, placement);
     } else {
       await this.options.onCommitPlacement(placement);

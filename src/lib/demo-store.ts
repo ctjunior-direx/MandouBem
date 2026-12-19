@@ -10,6 +10,7 @@ import type {
   CreateNoteResponseDTO,
   DeleteNoteResponseDTO,
   MoveNoteResponseDTO,
+  MoveStackResponseDTO,
   NoteDTO,
   NoteImageUpdate,
   NotePlacement,
@@ -397,6 +398,82 @@ export function moveDemoNote(
     sourceStackId: sourceStack.id,
     sourceStack: structuredClone(sourceStack),
     targetStack: structuredClone(newStack),
+  };
+}
+
+/**
+ * Move uma pilha inteira (todos os recados juntos) no modo demo local.
+ */
+export function moveDemoStack(
+  stackId: string,
+  placement: NotePlacement,
+): MoveStackResponseDTO {
+  const state = loadState();
+  const sourceIndex = state.stacks.findIndex((s) => s.id === stackId);
+  if (sourceIndex === -1) {
+    throw new Error('Pilha não encontrada.');
+  }
+  const sourceStack = state.stacks[sourceIndex];
+  if (!sourceStack || sourceStack.notes.length === 0) {
+    throw new Error('Pilha não encontrada.');
+  }
+  if (!sourceStack.notes.some((n) => n.isOwned)) {
+    throw new Error('Você só pode mover pilhas que contenham um recado criado neste navegador.');
+  }
+
+  if (placement.kind === 'merge-stack') {
+    if (placement.stackId === sourceStack.id) {
+      throw new Error('Esta pilha já está nessa posição.');
+    }
+    const targetStack = state.stacks.find((s) => s.id === placement.stackId);
+    if (!targetStack) {
+      throw new Error('A pilha de destino não foi encontrada.');
+    }
+
+    const transferred = sourceStack.notes.map((n) => ({
+      ...n,
+      stackId: targetStack.id,
+    }));
+    targetStack.notes = [...transferred, ...targetStack.notes].sort(
+      (a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id),
+    );
+    targetStack.count = targetStack.notes.length;
+
+    state.stacks.splice(sourceIndex, 1);
+    saveState(state);
+
+    return {
+      sourceStackId: sourceStack.id,
+      targetStack: structuredClone(targetStack),
+      merged: true,
+    };
+  }
+
+  if (
+    Math.abs(placement.x - sourceStack.x) < 12 &&
+    Math.abs(placement.y - sourceStack.y) < 12
+  ) {
+    throw new Error('A pilha já está nessa posição.');
+  }
+
+  const otherStacks = state.stacks.filter((s) => s.id !== sourceStack.id);
+  const check = validateNewStackPosition(placement.x, placement.y, otherStacks);
+  if (!check.ok) {
+    throw new Error(
+      check.reason === 'OUT_OF_BOUNDS'
+        ? 'Posição fora das margens válidas da cortiça.'
+        : 'Esse espaço colide com outra pilha. Escolha um espaço livre ou empilhe sobre ela.',
+    );
+  }
+
+  sourceStack.x = check.x;
+  sourceStack.y = check.y;
+  saveState(state);
+
+  return {
+    sourceStackId: sourceStack.id,
+    targetStack: structuredClone(sourceStack),
+    merged: false,
   };
 }
 

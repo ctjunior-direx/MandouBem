@@ -93,6 +93,9 @@ describe('image validation & security', () => {
     expect(validateFilebaseEndpoint('https://s3.filebase.com')).toBe(
       'https://s3.filebase.com',
     );
+    expect(validateFilebaseEndpoint('https://s3.filebase.io')).toBe(
+      'https://s3.filebase.io',
+    );
     expect(validateFilebaseEndpoint('http://s3.filebase.com')).toBeNull();
     expect(validateFilebaseEndpoint('https://127.0.0.1')).toBeNull();
     expect(validateFilebaseEndpoint('https://169.254.169.254')).toBeNull();

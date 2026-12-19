@@ -4,6 +4,7 @@ import {
   DEMO_STORAGE_KEY,
   listDemoStacks,
   moveDemoNote,
+  moveDemoStack,
   resetDemoStoreMemory,
 } from '../src/lib/demo-store';
 
@@ -210,5 +211,36 @@ describe('demo-store (no illustrative examples, legacy migration, note moving)',
     expect(detached.targetStack.notes[0]?.id).toBe(first.note.id);
     expect(detached.targetStack.x).toBe(820);
     expect(listDemoStacks()).toHaveLength(2);
+  });
+
+  it('moves an entire multi-note stack together to a new spot and merges all notes into another stack', async () => {
+    const a1 = await createDemoNote('Nota A1', { kind: 'new-stack', x: 200, y: 200 }, null);
+    await createDemoNote(
+      'Nota A2',
+      { kind: 'merge-stack', stackId: a1.stack.id, targetZone: 'pin' },
+      null,
+    );
+    const b1 = await createDemoNote('Nota B1', { kind: 'new-stack', x: 760, y: 360 }, null);
+
+    // Move entire stack A (2 notes) to a new vacant spot
+    const moved = moveDemoStack(a1.stack.id, { kind: 'new-stack', x: 420, y: 260 });
+    expect(moved.merged).toBe(false);
+    expect(moved.targetStack.id).toBe(a1.stack.id);
+    expect(moved.targetStack.x).toBe(420);
+    expect(moved.targetStack.y).toBe(260);
+    expect(moved.targetStack.count).toBe(2);
+    expect(moved.targetStack.notes).toHaveLength(2);
+
+    // Merge entire stack A (2 notes) onto stack B (1 note) -> stack B now has all 3 notes
+    const merged = moveDemoStack(a1.stack.id, {
+      kind: 'merge-stack',
+      stackId: b1.stack.id,
+      targetZone: 'edge',
+    });
+    expect(merged.merged).toBe(true);
+    expect(merged.targetStack.id).toBe(b1.stack.id);
+    expect(merged.targetStack.count).toBe(3);
+    expect(merged.targetStack.notes).toHaveLength(3);
+    expect(listDemoStacks()).toHaveLength(1);
   });
 });

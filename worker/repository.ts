@@ -14,6 +14,7 @@ import {
 import type {
   CreateNotePlacement,
   MoveNoteResponseDTO,
+  MoveStackResponseDTO,
   NoteDTO,
   NotePlacement,
   NoteStyle,
@@ -810,6 +811,216 @@ export async function moveNote(
     sourceStackId: sourceStack.id,
     sourceStack: remainingSourceDTO,
     targetStack: newStackDTO,
+  };
+}
+
+/**
+ * Move uma pilha inteira (todos os recados ativos juntos):
+ * - Para espaço livre: atualiza (x, y) da pilha atomicamente sem colidir com outras.
+ * - Para outra pilha: transfere todos os recados ativos para a pilha destino e remove a pilha de origem.
+ * Exige que o solicitante seja autor de ao menos um recado ativo da pilha (ou admin).
+ */
+export async function moveStack(
+  db: D1Database,
+  stackId: string,
+  placement: NotePlacement,
+  requesterOwnerHash: string | null,
+  isAdmin: boolean,
+  now = Date.now(),
+): Promise<MoveStackResponseDTO> {
+  const sourceStack = await db
+    .prepare(
+      `SELECT id, x, y, pin_color, rotation, created_at, deleted_at
+       FROM stacks
+       WHERE id = ?1 AND deleted_at IS NULL`,
+    )
+    .bind(stackId)
+    .first<StackRow>();
+
+  if (!sourceStack) {
+    throw new RepositoryError('STACK_NOT_FOUND', 404, 'Pilha não encontrada.');
+  }
+
+  const sourceNotesResult = await db
+    .prepare(
+      `SELECT id, stack_id, message, style_json, image_key, image_mime, owner_token_hash, created_at, deleted_at, undo_expires_at
+       FROM notes
+       WHERE stack_id = ?1 AND deleted_at IS NULL
+       ORDER BY created_at DESC, id DESC`,
+    )
+    .bind(sourceStack.id)
+    .all<NoteRow>();
+
+  const sourceNotes = sourceNotesResult.results ?? [];
+  if (sourceNotes.length === 0) {
+    throw new RepositoryError('STACK_NOT_FOUND', 404, 'Pilha vazia ou removida.');
+  }
+
+  const authorized =
+    isAdmin ||
+    (requesterOwnerHash !== null &&
+      sourceNotes.some((n) => constantTimeEqual(n.owner_token_hash, requesterOwnerHash)));
+
+  if (!authorized) {
+    throw new RepositoryError(
+      'FORBIDDEN',
+      403,
+      'Você só pode mover pilhas que contenham um recado criado neste navegador.',
+    );
+  }
+
+  if (placement.kind === 'merge-stack') {
+    if (placement.stackId === sourceStack.id) {
+      throw new RepositoryError(
+        'SELF_STACK_NOOP',
+        400,
+        'Esta pilha já está nessa posição.',
+      );
+    }
+
+    await db.batch([
+      db
+        .prepare(
+          `UPDATE notes
+           SET stack_id = ?1
+           WHERE stack_id = ?2
+             AND deleted_at IS NULL
+             AND EXISTS (
+               SELECT 1 FROM stacks WHERE id = ?1 AND deleted_at IS NULL
+             )`,
+        )
+        .bind(placement.stackId, sourceStack.id),
+      db
+        .prepare(
+          `UPDATE stacks
+           SET deleted_at = ?1
+           WHERE id = ?2
+             AND deleted_at IS NULL
+             AND NOT EXISTS (
+               SELECT 1 FROM notes WHERE stack_id = ?2 AND deleted_at IS NULL
+             )`,
+        )
+        .bind(now, sourceStack.id),
+    ]);
+
+    const targetStackRow = await db
+      .prepare(
+        `SELECT id, x, y, pin_color, rotation, created_at, deleted_at
+         FROM stacks
+         WHERE id = ?1 AND deleted_at IS NULL`,
+      )
+      .bind(placement.stackId)
+      .first<StackRow>();
+
+    if (!targetStackRow) {
+      throw new RepositoryError(
+        'STACK_NOT_FOUND',
+        404,
+        'A pilha de destino não existe mais no mural.',
+      );
+    }
+
+    const targetNotesResult = await db
+      .prepare(
+        `SELECT id, stack_id, message, style_json, image_key, image_mime, owner_token_hash, created_at, deleted_at, undo_expires_at
+         FROM notes
+         WHERE stack_id = ?1 AND deleted_at IS NULL
+         ORDER BY created_at DESC, id DESC`,
+      )
+      .bind(targetStackRow.id)
+      .all<NoteRow>();
+
+    const targetNotes = targetNotesResult.results ?? [];
+    return {
+      sourceStackId: sourceStack.id,
+      targetStack: toStackDTO(targetStackRow, targetNotes, requesterOwnerHash),
+      merged: true,
+    };
+  }
+
+  // Novo espaço livre para a pilha inteira
+  const boundsCheck = validateNewStackPosition(placement.x, placement.y, []);
+  if (!boundsCheck.ok) {
+    throw new RepositoryError(
+      'OUT_OF_BOUNDS',
+      400,
+      'Posição fora das margens válidas da cortiça.',
+    );
+  }
+
+  if (
+    Math.abs(boundsCheck.x - sourceStack.x) < 12 &&
+    Math.abs(boundsCheck.y - sourceStack.y) < 12
+  ) {
+    throw new RepositoryError(
+      'NOOP_MOVE',
+      400,
+      'A pilha já está nessa posição.',
+    );
+  }
+
+  await db
+    .prepare(
+      `UPDATE stacks
+       SET x = ?1, y = ?2
+       WHERE id = ?3
+         AND deleted_at IS NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM stacks other
+           WHERE other.id != ?3
+             AND other.deleted_at IS NULL
+             AND ABS(other.x - ?1) < ?4
+             AND ABS(other.y - ?2) < ?5
+         )`,
+    )
+    .bind(
+      boundsCheck.x,
+      boundsCheck.y,
+      sourceStack.id,
+      MIN_COLLISION_DX,
+      MIN_COLLISION_DY,
+    )
+    .run();
+
+  const movedStackRow = await db
+    .prepare(
+      `SELECT id, x, y, pin_color, rotation, created_at, deleted_at
+       FROM stacks
+       WHERE id = ?1 AND deleted_at IS NULL`,
+    )
+    .bind(sourceStack.id)
+    .first<StackRow>();
+
+  if (
+    !movedStackRow ||
+    movedStackRow.x !== boundsCheck.x ||
+    movedStackRow.y !== boundsCheck.y
+  ) {
+    throw new RepositoryError(
+      'POSITION_COLLISION',
+      409,
+      'Esse espaço colide com outra pilha. Escolha outro espaço livre ou empilhe sobre ela.',
+    );
+  }
+
+  const updatedNotesResult = await db
+    .prepare(
+      `SELECT id, stack_id, message, style_json, image_key, image_mime, owner_token_hash, created_at, deleted_at, undo_expires_at
+       FROM notes
+       WHERE stack_id = ?1 AND deleted_at IS NULL
+       ORDER BY created_at DESC, id DESC`,
+    )
+    .bind(movedStackRow.id)
+    .all<NoteRow>();
+
+  return {
+    sourceStackId: sourceStack.id,
+    targetStack: toStackDTO(
+      movedStackRow,
+      updatedNotesResult.results ?? sourceNotes,
+      requesterOwnerHash,
+    ),
+    merged: false,
   };
 }
 

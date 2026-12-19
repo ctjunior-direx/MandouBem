@@ -17,7 +17,7 @@ not_found_handling = "single-page-application"
 # Use "production" em deploy real (fail-closed se D1/Filebase não configurados).
 # Para desenvolvimento local com wrangler dev, defina APP_ENV = "development" em .dev.vars.
 APP_ENV = "production"
-FILEBASE_ENDPOINT = "https://s3.filebase.com"
+FILEBASE_ENDPOINT = "https://s3.filebase.io"
 FILEBASE_REGION = "us-east-1"
 FILEBASE_BUCKET = "ctjunior-mandou-bem"
 # Lista separada por vírgula de origens adicionais permitidas (opcional; mesma origem já é permitida).

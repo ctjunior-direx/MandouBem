@@ -39,8 +39,8 @@ export interface ResolvedServerConfig {
 
 const BUCKET_REGEX = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
 const ALLOWED_S3_HOST_PATTERNS = [
-  /^s3\.filebase\.com$/i,
-  /^[a-z0-9-]+\.filebase\.com$/i,
+  /^s3\.filebase\.(com|io)$/i,
+  /^[a-z0-9-]+\.filebase\.(com|io)$/i,
 ];
 
 function isPlaceholder(value: string | undefined): boolean {

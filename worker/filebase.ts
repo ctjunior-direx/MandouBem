@@ -39,6 +39,15 @@ export interface FilebaseStorageClient {
   deleteObject(objectKey: string): Promise<void>;
 }
 
+function extractSafeS3ErrorDetail(xmlBody: string): string {
+  const code = xmlBody.match(/<Code>([^<]{1,80})<\/Code>/i)?.[1]?.trim();
+  const message = xmlBody.match(/<Message>([^<]{1,160})<\/Message>/i)?.[1]?.trim();
+  if (code && message) return `${code}: ${message}`;
+  if (code) return code;
+  if (message) return message;
+  return '';
+}
+
 export function createFilebaseClient(
   config: FilebaseConfig,
   fetchImpl: typeof fetch = fetch,
@@ -66,7 +75,15 @@ export function createFilebaseClient(
       });
 
       if (!response.ok) {
-        throw new Error(`Falha ao enviar imagem ao Filebase (HTTP ${response.status}).`);
+        let detail = '';
+        try {
+          detail = extractSafeS3ErrorDetail(await response.text());
+        } catch {
+          // Ignora falha ao ler corpo de erro
+        }
+        throw new Error(
+          `Falha ao enviar imagem ao Filebase (HTTP ${response.status}${detail ? ` - ${detail}` : ''}).`,
+        );
       }
     },
 

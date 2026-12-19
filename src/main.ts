@@ -285,6 +285,10 @@ const readerDialog = new ReaderDialog({
     if (runtimeMode === 'unconfigured-production') return;
     boardView.startMoveNote(note, stack);
   },
+  onRequestMoveStack(stack: StackDTO) {
+    if (runtimeMode === 'unconfigured-production') return;
+    boardView.startMoveStack(stack);
+  },
   async onRequestDeleteNote(note: NoteDTO, isLastInStack: boolean): Promise<boolean> {
     try {
       const result = await api.deleteNote(note.id);
@@ -429,6 +433,45 @@ const boardView = new BoardView({
         err instanceof Error
           ? err.message
           : 'Falha ao mover o recado. A posição original foi mantida.';
+      boardView.showPlacementError(msg);
+    }
+  },
+  async onCommitMoveStack(stack: StackDTO, placement: NotePlacement) {
+    try {
+      const moved = await api.moveStack(stack.id, placement);
+
+      const nextStacks: StackDTO[] = [];
+      let updatedTarget = false;
+      for (const s of stacks) {
+        if (s.id === moved.sourceStackId) {
+          if (!moved.merged) {
+            nextStacks.push(moved.targetStack);
+            updatedTarget = true;
+          }
+          continue;
+        }
+        if (s.id === moved.targetStack.id) {
+          nextStacks.push(moved.targetStack);
+          updatedTarget = true;
+          continue;
+        }
+        nextStacks.push(s);
+      }
+
+      if (!updatedTarget) {
+        nextStacks.push(moved.targetStack);
+      }
+
+      stacks = nextStacks;
+      boardView.exitPlacement();
+      boardView.setStacks(stacks);
+      boardView.playPlacedAnimation(moved.targetStack.id);
+      boardView.focusStack(moved.targetStack.id);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível mover a pilha. A posição original foi mantida.';
       boardView.showPlacementError(msg);
     }
   },

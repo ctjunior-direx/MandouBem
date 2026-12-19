@@ -2,7 +2,7 @@
 # NUNCA faça commit de `.dev.vars` nem coloque credenciais reais em arquivos versionados.
 
 APP_ENV=development
-FILEBASE_ENDPOINT=https://s3.filebase.com
+FILEBASE_ENDPOINT=https://s3.filebase.io
 FILEBASE_REGION=us-east-1
 FILEBASE_BUCKET=replace-with-your-private-filebase-bucket
 FILEBASE_ACCESS_KEY_ID=replace-with-filebase-access-key-id

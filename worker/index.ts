@@ -26,6 +26,7 @@ import {
   getActiveImageMeta,
   listActiveStacks,
   moveNote,
+  moveStack,
   prevalidatePlacement,
   purgeExpiredDeletedNotes,
   RepositoryError,
@@ -546,7 +547,11 @@ async function handleApiRequest(
       storageClient = storageFactory(config.filebase);
       try {
         await storageClient.uploadObject(imageKey, imageBytes, imageMime);
-      } catch {
+      } catch (err) {
+        console.error(
+          '[filebase] create upload failed:',
+          err instanceof Error ? err.message : String(err),
+        );
         return errorResponse(
           'IMAGE_UPLOAD_FAILED',
           'Não foi possível salvar a imagem no armazenamento. Seu texto foi mantido; tente novamente.',
@@ -663,6 +668,84 @@ async function handleApiRequest(
         return errorResponse(err.code, err.message, err.status);
       }
       return errorResponse('INTERNAL_ERROR', 'Erro ao mover recado.', 500);
+    }
+  }
+
+  // POST /api/stacks/:id/move
+  const moveStackMatch = /^\/api\/stacks\/([^/]+)\/move$/.exec(url.pathname);
+  if (moveStackMatch) {
+    if (method !== 'POST') {
+      return errorResponse('METHOD_NOT_ALLOWED', 'Método não permitido.', 405, {
+        Allow: 'POST',
+      });
+    }
+
+    const stackId = moveStackMatch[1] ?? '';
+    if (!UUID_REGEX.test(stackId)) {
+      return errorResponse('INVALID_ID', 'Identificador de pilha inválido.', 400);
+    }
+
+    const rl = await checkRateLimit(db, clientHash, RATE_LIMIT_POLICIES.moveNote, now);
+    if (!rl.allowed) {
+      return errorResponse(
+        'RATE_LIMITED',
+        'Muitas movimentações em sequência. Aguarde instantes.',
+        429,
+        { 'Retry-After': String(rl.retryAfterSec) },
+      );
+    }
+
+    const rawToken = request.headers.get(OWNER_TOKEN_HEADER);
+    const ownerHash = isValidOwnerTokenFormat(rawToken)
+      ? await hashOwnerToken(rawToken, tokenPepper)
+      : null;
+    const isAdmin = isAdminRequest(request, config.adminSecret);
+
+    if (!ownerHash && !isAdmin) {
+      return errorResponse('FORBIDDEN', 'Autenticação de autoria obrigatória.', 403);
+    }
+
+    const contentType = request.headers.get('Content-Type') ?? '';
+    if (!contentType.includes('application/json')) {
+      return errorResponse(
+        'UNSUPPORTED_MEDIA_TYPE',
+        'Use application/json para mover uma pilha.',
+        415,
+      );
+    }
+
+    const rawBytes = await readBoundedBytes(request, MAX_JSON_BODY_BYTES);
+    if (!rawBytes) {
+      return errorResponse('PAYLOAD_TOO_LARGE', 'Corpo JSON excede o limite.', 413);
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(new TextDecoder().decode(rawBytes));
+    } catch {
+      return errorResponse('INVALID_JSON', 'JSON malformado.', 400);
+    }
+
+    const placement =
+      parsed && typeof parsed === 'object'
+        ? parsePlacement((parsed as Record<string, unknown>).placement)
+        : null;
+    if (!placement) {
+      return errorResponse(
+        'INVALID_PLACEMENT',
+        'Destino de posicionamento inválido.',
+        400,
+      );
+    }
+
+    try {
+      const moved = await moveStack(db, stackId, placement, ownerHash, isAdmin, now);
+      return jsonResponse(moved, 200);
+    } catch (err) {
+      if (err instanceof RepositoryError) {
+        return errorResponse(err.code, err.message, err.status);
+      }
+      return errorResponse('INTERNAL_ERROR', 'Erro ao mover pilha.', 500);
     }
   }
 
@@ -886,7 +969,11 @@ async function handleApiRequest(
         storageClient = storageFactory(config.filebase);
         try {
           await storageClient.uploadObject(nextImageKey, imageBytes, nextImageMime);
-        } catch {
+        } catch (err) {
+          console.error(
+            '[filebase] update upload failed:',
+            err instanceof Error ? err.message : String(err),
+          );
           return errorResponse(
             'IMAGE_UPLOAD_FAILED',
             'Não foi possível salvar a nova imagem. Tente novamente.',

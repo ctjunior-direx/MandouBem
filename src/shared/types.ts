@@ -117,6 +117,12 @@ export interface MoveNoteResponseDTO {
   targetStack: StackDTO;
 }
 
+export interface MoveStackResponseDTO {
+  sourceStackId: string;
+  targetStack: StackDTO;
+  merged: boolean;
+}
+
 export interface UpdateNoteResponseDTO {
   note: NoteDTO;
   stack: StackDTO;

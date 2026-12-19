@@ -531,7 +531,7 @@ describe('BoardView placement regressions (compact body invalid, no auto-place C
     expect(view.isPlacing()).toBe(false);
     fakeWin.trigger('pointerup');
 
-    // 3) Drag >= 8px on owned front note enters move mode cleanly without opening reader
+    // 3) Drag >= 8px on owned multi-note stack enters move-stack mode cleanly without opening reader
     openedStacks.length = 0;
     ownedTrigger.dispatch('pointerdown', {
       button: 0,
@@ -541,7 +541,7 @@ describe('BoardView placement regressions (compact body invalid, no auto-place C
     });
     fakeWin.trigger('pointermove', { clientX: 130, clientY: 120 });
     expect(view.isPlacing()).toBe(true);
-    expect(view.getPlacementMode()).toBe('move');
+    expect(view.getPlacementMode()).toBe('move-stack');
     expect(openedStacks).toEqual([]);
 
     // Switch to compact mode while moving -> source stack has NO merge targets, other stack has pin/edge targets
